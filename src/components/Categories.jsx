@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import Reveal from "./Reveal.jsx";
+import CategoryArt from "./CategoryArt.jsx";
 import { categories, groups } from "../data/categories.js";
 import { courses } from "../data/courses.js";
 
@@ -28,13 +29,14 @@ export default function Categories() {
         <div className="cats__grid">
           {list.map((c, i) => (
             <Reveal key={c.slug} delay={(i % 4) * 70}>
-            <Link to={`/courses?category=${c.slug}`} className={`cat cat--${c.tone}`}>
-              <span className="cat__icon" aria-hidden="true">{c.icon}</span>
-              <span className="cat__range">{c.range}</span>
-              <h3>{c.bn}</h3>
-              <p>{c.desc}</p>
-              <span className="cat__count">{courses.filter((x) => x.category === c.slug).length} courses</span>
-            </Link>
+              <Link to={`/courses?category=${c.slug}`} className="cat">
+                <CategoryArt cat={c} className="cat__photo" />
+                <div className="cat__body">
+                  <h3>{c.bn}</h3>
+                  <p>{c.desc}</p>
+                  <span className="cat__count">{courses.filter((x) => x.category === c.slug).length} courses</span>
+                </div>
+              </Link>
             </Reveal>
           ))}
         </div>

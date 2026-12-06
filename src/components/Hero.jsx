@@ -1,8 +1,22 @@
+import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import QuizCard from "./QuizCard.jsx";
+import Photo from "./Photo.jsx";
 import { site } from "../data/site.js";
+import { photos } from "../data/photos.js";
 
 export default function Hero() {
+  const parallax = useRef(null);
+
+  // Photo drifts slower than the page while scrolling.
+  useEffect(() => {
+    const el = parallax.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return undefined;
+    const onScroll = () => { el.style.transform = `translateY(${Math.min(window.scrollY, 600) * 0.12}px)`; };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   return (
     <section className="hero" id="top">
       <span className="hero__blob hero__blob--a" aria-hidden="true" />
@@ -19,11 +33,17 @@ export default function Hero() {
           </div>
           <p className="hero__proof">{site.stats}</p>
         </div>
+
         <div className="hero__demo">
+          <div className="hero__photo">
+            <div ref={parallax} className="hero__photo-inner">
+              <Photo id={photos.hero} w={1000} alt="Students studying together" className="hero__img" />
+            </div>
+          </div>
           <div className="float float--a" aria-hidden="true">🔥 <b>12-day streak</b></div>
           <div className="float float--b" aria-hidden="true">✅ <b>Mock test: 94%</b></div>
           <div className="float float--c" aria-hidden="true"><i /> <b>Live now: Physics doubts</b></div>
-          <QuizCard />
+          <div className="hero__quiz"><QuizCard /></div>
         </div>
       </div>
     </section>
