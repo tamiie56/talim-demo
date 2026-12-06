@@ -1,0 +1,87 @@
+import { useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
+import { categories, groups } from "../data/categories.js";
+import { courses } from "../data/courses.js";
+import CourseCard from "../components/CourseCard.jsx";
+
+export default function Courses() {
+  const [params, setParams] = useSearchParams();
+  const category = params.get("category") || "";
+  const group = params.get("group") || "";
+  const q = params.get("q") || "";
+  const sort = params.get("sort") || "popular";
+  const freeOnly = params.get("free") === "1";
+
+  const set = (key, value) => {
+    const next = new URLSearchParams(params);
+    value ? next.set(key, value) : next.delete(key);
+    if (key === "group") next.delete("category");
+    setParams(next, { replace: true });
+  };
+
+  const visibleCats = group ? categories.filter((c) => c.group === group) : categories;
+
+  const results = useMemo(() => {
+    const groupSlugs = group ? categories.filter((c) => c.group === group).map((c) => c.slug) : null;
+    const list = courses.filter((c) =>
+      (!category || c.category === category) &&
+      (!groupSlugs || groupSlugs.includes(c.category)) &&
+      (!freeOnly || c.price === 0) &&
+      (!q || `${c.title} ${c.teacher}`.toLowerCase().includes(q.toLowerCase()))
+    );
+    const by = {
+      popular: (a, b) => b.students - a.students,
+      rating: (a, b) => b.rating - a.rating,
+      low: (a, b) => a.price - b.price,
+      high: (a, b) => b.price - a.price,
+    }[sort];
+    return list.sort(by);
+  }, [category, group, q, sort, freeOnly]);
+
+  return (
+    <section className="listing">
+      <div className="container">
+        <h1 className="listing__title">All courses</h1>
+
+        <div className="filters">
+          <input className="field" type="search" placeholder="Search course or teacher" value={q}
+            onChange={(e) => set("q", e.target.value)} aria-label="Search courses" />
+          <select className="field" value={group} onChange={(e) => set("group", e.target.value)} aria-label="Group">
+            <option value="">All groups</option>
+            {groups.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+          </select>
+          <select className="field" value={sort} onChange={(e) => set("sort", e.target.value)} aria-label="Sort by">
+            <option value="popular">Most popular</option>
+            <option value="rating">Top rated</option>
+            <option value="low">Price: low to high</option>
+            <option value="high">Price: high to low</option>
+          </select>
+          <label className="check">
+            <input type="checkbox" checked={freeOnly} onChange={(e) => set("free", e.target.checked ? "1" : "")} /> Free only
+          </label>
+        </div>
+
+        <div className="chips chips--scroll">
+          <button className={`chip ${!category ? "is-active" : ""}`} onClick={() => set("category", "")}>All levels</button>
+          {visibleCats.map((c) => (
+            <button key={c.slug} className={`chip ${category === c.slug ? "is-active" : ""}`} onClick={() => set("category", c.slug)}>
+              {c.en}
+            </button>
+          ))}
+        </div>
+
+        <p className="listing__count">{results.length} {results.length === 1 ? "course" : "courses"}</p>
+
+        {results.length ? (
+          <div className="course-grid">{results.map((c) => <CourseCard key={c.id} course={c} />)}</div>
+        ) : (
+          <div className="page-empty">
+            <h2>No courses match</h2>
+            <p>Try a different level or clear the search.</p>
+            <button className="btn btn--primary" onClick={() => setParams({})}>Clear filters</button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

@@ -1,0 +1,21 @@
+import { Link } from "react-router-dom";
+import { courses } from "../data/courses.js";
+import CourseCard from "./CourseCard.jsx";
+
+export default function FeaturedCourses() {
+  const top = [...courses].sort((a, b) => b.students - a.students).slice(0, 6);
+  return (
+    <section className="featured">
+      <div className="container">
+        <div className="section-head section-head--row">
+          <div>
+            <h2>Most popular courses</h2>
+            <p>Chosen by thousands of students this month.</p>
+          </div>
+          <Link to="/courses" className="btn btn--ghost">See all courses</Link>
+        </div>
+        <div className="course-grid">{top.map((c) => <CourseCard key={c.id} course={c} />)}</div>
+      </div>
+    </section>
+  );
+}

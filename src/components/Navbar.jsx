@@ -1,42 +1,29 @@
 import { useState } from "react";
-
-const links = [
-  { label: "Courses", href: "#courses" },
-  { label: "Free classes", href: "#courses" },
-  { label: "Teachers", href: "#teachers" },
-  { label: "Pricing", href: "#pricing" },
-];
+import { Link, NavLink } from "react-router-dom";
+import { site } from "../data/site.js";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
 
   return (
     <header className="nav">
       <div className="container nav__inner">
-        <a href="#top" className="nav__logo" aria-label="Talim home">
-          <img src="/logo-full.png" alt="Talim" className="nav__logo-img" />
-        </a>
+        <Link to="/" className="nav__logo" aria-label={`${site.name} home`} onClick={close}>
+          <img src="/logo-full.png" alt={site.name} className="nav__logo-img" />
+        </Link>
 
         <nav className={`nav__links ${open ? "is-open" : ""}`} aria-label="Main">
-          {links.map((l) => (
-            <a key={l.label} href={l.href} onClick={() => setOpen(false)}>
-              {l.label}
-            </a>
+          {site.nav.map((l) => (
+            <NavLink key={l.label} to={l.to} end={l.to === "/"} onClick={close}>{l.label}</NavLink>
           ))}
-          <a href="#login" className="btn btn--ghost nav__login-mobile">Log in</a>
+          <Link to="/courses" className="btn btn--primary nav__cta-mobile" onClick={close}>Start free</Link>
         </nav>
 
         <div className="nav__actions">
-          <a href="#login" className="nav__login">Log in</a>
-          <a href="#start" className="btn btn--primary">Start free</a>
-          <button
-            className="nav__toggle"
-            aria-label="Toggle menu"
-            aria-expanded={open}
-            onClick={() => setOpen((o) => !o)}
-          >
-            <span />
-            <span />
+          <Link to="/courses" className="btn btn--primary nav__cta">Start free</Link>
+          <button className="nav__toggle" aria-label="Toggle menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+            <span /><span />
           </button>
         </div>
       </div>
