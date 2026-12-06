@@ -5,6 +5,8 @@ import { site } from "../data/site.js";
 export default function Hero() {
   return (
     <section className="hero" id="top">
+      <span className="hero__blob hero__blob--a" aria-hidden="true" />
+      <span className="hero__blob hero__blob--b" aria-hidden="true" />
       <div className="container hero__inner">
         <div className="hero__copy">
           <h1>Understand it once.<br />Score well every time.</h1>
@@ -17,7 +19,12 @@ export default function Hero() {
           </div>
           <p className="hero__proof">{site.stats}</p>
         </div>
-        <div className="hero__demo"><QuizCard /></div>
+        <div className="hero__demo">
+          <div className="float float--a" aria-hidden="true">🔥 <b>12-day streak</b></div>
+          <div className="float float--b" aria-hidden="true">✅ <b>Mock test: 94%</b></div>
+          <div className="float float--c" aria-hidden="true"><i /> <b>Live now: Physics doubts</b></div>
+          <QuizCard />
+        </div>
       </div>
     </section>
   );

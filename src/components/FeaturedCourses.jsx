@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { courses } from "../data/courses.js";
+import Reveal from "./Reveal.jsx";
 import CourseCard from "./CourseCard.jsx";
 
 export default function FeaturedCourses() {
@@ -14,7 +15,7 @@ export default function FeaturedCourses() {
           </div>
           <Link to="/courses" className="btn btn--ghost">See all courses</Link>
         </div>
-        <div className="course-grid">{top.map((c) => <CourseCard key={c.id} course={c} />)}</div>
+        <div className="course-grid">{top.map((c, i) => <Reveal key={c.id} delay={i * 80}><CourseCard course={c} /></Reveal>)}</div>
       </div>
     </section>
   );

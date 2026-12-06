@@ -1,21 +1,29 @@
 import { useState } from "react";
 import { questions } from "../data/quiz.js";
 
+const pieces = Array.from({ length: 14 }, (_, i) => ({ x: (i - 7) * 22, r: (i * 47) % 360, d: (i % 5) * 60 }));
+
 export default function QuizCard() {
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState(null);
   const q = questions[idx];
   const answered = picked !== null;
+  const right = picked === q.correct;
   const next = () => { setPicked(null); setIdx((i) => (i + 1) % questions.length); };
 
   return (
     <div className="quiz" role="group" aria-label="Try a sample question">
+      {answered && right && (
+        <div className="confetti" aria-hidden="true" key={`c${idx}`}>
+          {pieces.map((p, i) => <i key={i} style={{ "--x": `${p.x}px`, "--r": `${p.r}deg`, animationDelay: `${p.d}ms` }} />)}
+        </div>
+      )}
       <div className="quiz__top">
         <span className="quiz__live"><i aria-hidden="true" /> Sample question {idx + 1}/{questions.length}</span>
         <span className="quiz__subject">{q.subject}</span>
       </div>
-      <p className="quiz__q">{q.text}</p>
-      <div className="quiz__options">
+      <p className="quiz__q" key={idx}>{q.text}</p>
+      <div className="quiz__options" key={`o${idx}`}>
         {q.options.map((text, i) => {
           const state = answered && i === q.correct ? "is-correct" : answered && i === picked ? "is-wrong" : "";
           return (
@@ -27,7 +35,7 @@ export default function QuizCard() {
       </div>
       {answered ? (
         <div className="quiz__result" aria-live="polite">
-          <strong>{picked === q.correct ? "Correct." : "Not quite."}</strong> {q.explain}
+          <strong>{right ? "Correct! 🎉" : "Not quite."}</strong> {q.explain}
           <button className="quiz__again" onClick={next}>Next question</button>
         </div>
       ) : (

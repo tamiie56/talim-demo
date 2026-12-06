@@ -15,17 +15,20 @@ function ScrollToTop() {
 }
 
 export default function App() {
+  const { pathname } = useLocation();
   return (
     <>
       <ScrollToTop />
       <Navbar />
       <main>
+        <div key={pathname} className="page">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/courses" element={<Courses />} />
           <Route path="/courses/:id" element={<CourseDetail />} />
           <Route path="*" element={<div className="container page-empty"><h1>Page not found</h1></div>} />
         </Routes>
+        </div>
       </main>
       <Footer />
     </>

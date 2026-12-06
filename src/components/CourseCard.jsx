@@ -1,12 +1,13 @@
 import { Link } from "react-router-dom";
 import { getCategory } from "../data/categories.js";
+import CategoryArt from "./CategoryArt.jsx";
 import { formatPrice } from "../data/courses.js";
 
 export default function CourseCard({ course: c }) {
   const cat = getCategory(c.category);
   return (
     <Link to={`/courses/${c.id}`} className="course">
-      <div className={`course__thumb cat--${cat.tone}`}>{cat.range}</div>
+      <CategoryArt cat={cat} className="course__thumb" />
       <div className="course__body">
         <span className="course__cat">{cat.en}</span>
         <h3>{c.title}</h3>

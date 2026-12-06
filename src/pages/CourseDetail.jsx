@@ -1,6 +1,7 @@
 import { Link, useParams } from "react-router-dom";
 import { courses, formatPrice } from "../data/courses.js";
 import { getCategory } from "../data/categories.js";
+import CategoryArt from "../components/CategoryArt.jsx";
 import CourseCard from "../components/CourseCard.jsx";
 
 export default function CourseDetail() {
@@ -23,7 +24,7 @@ export default function CourseDetail() {
           <ul className="detail__list">{points.map((p) => <li key={p}>{p}</li>)}</ul>
         </div>
         <aside className="buy">
-          <div className={`buy__thumb cat--${cat.tone}`}>{cat.range}</div>
+          <CategoryArt cat={cat} className="buy__thumb" />
           <p className="course__price"><strong>{formatPrice(c.price)}</strong>{c.oldPrice > 0 && <s>{formatPrice(c.oldPrice)}</s>}</p>
           <button className="btn btn--primary btn--lg buy__btn">{c.price === 0 ? "Start for free" : "Enroll now"}</button>
         </aside>
