@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { site } from "../data/site.js";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const { pathname } = useLocation();
+  const dark = pathname === "/" && !scrolled && !open; // white text over the hero photo
 
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 24);
@@ -15,7 +17,7 @@ export default function Navbar() {
   const close = () => setOpen(false);
 
   return (
-    <header className={`nav ${scrolled ? "is-scrolled" : ""} ${open ? "is-open" : ""}`}>
+    <header className={`nav ${scrolled ? "is-scrolled" : ""} ${open ? "is-open" : ""} ${dark ? "is-dark" : ""}`}>
       <div className="container nav__inner">
         <Link to="/" className="nav__logo" aria-label={`${site.name} home`} onClick={close}>
           <img src="/logo-full.png" alt={site.name} className="nav__logo-img" />
