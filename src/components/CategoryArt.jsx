@@ -8,7 +8,6 @@ export default function CategoryArt({ cat, className = "" }) {
     <>
       <i className="art__dot art__dot--a" />
       <i className="art__dot art__dot--b" />
-      <span className="art__icon" aria-hidden="true">{cat.icon}</span>
     </>
   );
   return (

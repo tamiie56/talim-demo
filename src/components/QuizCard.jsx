@@ -35,7 +35,7 @@ export default function QuizCard() {
       </div>
       {answered ? (
         <div className="quiz__result" aria-live="polite">
-          <strong>{right ? "Correct! 🎉" : "Not quite."}</strong> {q.explain}
+          <strong>{right ? "Correct!" : "Not quite."}</strong> {q.explain}
           <button className="quiz__again" onClick={next}>Next question</button>
         </div>
       ) : (
