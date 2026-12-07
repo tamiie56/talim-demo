@@ -4,75 +4,91 @@ import Photo from "./Photo.jsx";
 import { getCategory } from "../data/categories.js";
 import { photos } from "../data/photos.js";
 
-// A tidy 3D ring of photo cards (same idea as the hero on motion.dev): equal-size cards sit evenly on a
-// circle and always face you while the ring turns; cards that swing round to the back fade out completely,
-// so only an orderly arc is ever visible. The ring leans a little towards the pointer, stops when you
-// hover a card, and in the hero it can be dragged and flung. In the intro (`burst`) the cards fly past the camera.
-// Plain requestAnimationFrame + direct style updates (this is what Motion does under the hood too), so there
-// is no extra dependency and React never re-renders while it spins.
+// A sphere of photo cards, in the style of the "Sphere" gallery on motion.dev (that one is Motion+ only,
+// so this is our own version): the cards are spread evenly over a sphere and lie flat on its surface
+// ("outward"), so the one in front faces you and the rest tilt away in 3D. Cards on the far side are hidden.
+// Drag to spin it in any direction and let go to fling it; it also turns by itself, leans to the pointer
+// and stops while you hover a card. In the intro (`burst`) the cards fly out past the camera.
+// Only one element (the scene) is rotated per frame; the cards just fade in and out as they turn.
 export const RING_SLUGS = [
-  "bcs", "hsc", "admission-medical", "bank", "primary",
-  "ielts", "admission-university", "english", "admission-engineering", "university",
+  "bcs", "hsc", "admission-medical", "bank", "primary", "ielts",
+  "admission-university", "english", "admission-engineering", "university", "madrasa", "govt-job",
 ];
-const HERO_COUNT = 8; // hero shows the first 8, the intro all 10
 
 const TAU = Math.PI * 2;
+const GOLDEN = 2.399963229728653; // golden angle: spreads points evenly over a sphere
+const REST_PITCH = 0.1;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 const easeIn = (t) => t * t * t;
 const smooth = (t) => t * t * (3 - 2 * t);
 const prefersStill = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// where every card sits: longitude (theta), latitude (phi) and its outward normal
+const N = RING_SLUGS.length;
+const SPOTS = RING_SLUGS.map((_, i) => {
+  const phi = Math.asin(1 - (2 * (i + 0.5)) / N);
+  const theta = i * GOLDEN;
+  return { phi, theta, nx: Math.cos(phi) * Math.sin(theta), ny: -Math.sin(phi), nz: Math.cos(phi) * Math.cos(theta) };
+});
+const FRONT = SPOTS.reduce((best, s, i) => (Math.abs(s.phi) < Math.abs(SPOTS[best].phi) ? i : best), 0);
+const YAW0 = -SPOTS[FRONT].theta; // starts with the most level card facing you
+
 export default function Ring({ variant = "hero", run = true, burst = false, eager = false, links = true }) {
   const hero = variant === "hero";
-  const slugs = hero ? RING_SLUGS.slice(0, HERO_COUNT) : RING_SLUGS;
   const box = useRef(null);
   const scene = useRef(null);
   const els = useRef([]);
-  const S = useRef({ rot: 0.4, vel: 0, t0: null, b0: null, hover: false, dragging: false, suppressUntil: 0, px: 0, py: 0, tx: 0, ty: 0, cw: 140, R: 220, vis: true, still: false, render: null });
+  const S = useRef({
+    yaw: YAW0, pitch: REST_PITCH, vyaw: 0, vpitch: 0, t0: null, b0: null, hover: false, dragging: false, suppressUntil: 0,
+    px: 0, py: 0, tx: 0, ty: 0, cw: 150, R: 220, lastR: -1, vis: true, still: false, render: null,
+  });
   const live = useRef({ run, burst });
   live.current = { run, burst };
 
   useEffect(() => {
     const el = box.current;
     const s = S.current;
-    const N = slugs.length;
     s.still = prefersStill();
+    s.lastR = -1;
 
     const measure = () => {
       const w = el.clientWidth;
       const h = el.clientHeight;
-      const cw = hero ? clamp(w * 0.2, 84, 170) : clamp(Math.min(w * 0.13, h * 0.2), 70, 150);
-      const k = (N / TAU) * 1.2; // radius that keeps neighbouring cards from piling up
+      const cw = hero ? clamp(Math.min(w * 0.22, h * 0.21), 84, 200) : clamp(Math.min(w * 0.14, h * 0.2), 70, 150);
       s.cw = cw;
-      s.R = Math.max(cw * 0.9, Math.min(cw * k, w / 2 - cw * 0.65));
+      s.R = cw * 1.45;
       el.style.setProperty("--w", `${cw.toFixed(1)}px`);
+      s.lastR = -1; // force the cards to be placed again
     };
 
     const render = (now) => {
       const p = s.still ? 1 : s.t0 === null ? 0 : clamp((now - s.t0) / (hero ? 1800 : 1500), 0, 1);
       const b = s.b0 === null ? 0 : clamp((now - s.b0) / 1100, 0, 1);
       const e = easeOut(p);
-      const R = s.R * (0.5 + 0.5 * e) * (1 + 1.6 * easeIn(b));
-      const rot = s.rot - (1 - e) * 2.4;
-      const t = now / 1000;
+      const R = s.R * (0.45 + 0.55 * e) * (1 + 1.8 * easeIn(b));
+      const yaw = s.yaw + s.px * 0.15 - (1 - e) * 2.2;
+      const pitch = s.pitch + s.py * 0.12;
+      const cy = Math.cos(yaw);
+      const sy = Math.sin(yaw);
+      const cp = Math.cos(pitch);
+      const sp = Math.sin(pitch);
+      const moved = Math.abs(R - s.lastR) > 0.05;
       for (let i = 0; i < N; i += 1) {
         const c = els.current[i];
         if (!c) continue;
-        const a = (i / N) * TAU + rot;
-        const sn = Math.sin(a);
-        const cs = Math.cos(a);
-        const depth = (cs + 1) / 2; // 0 at the back, 1 at the front
-        // calm zig-zag + a slight lean, so the arc reads as one orderly shape
-        const y = ((i % 2 ? 1 : -1) * 0.12 * (0.3 + 0.7 * e) + sn * 0.14) * s.cw + Math.sin(t * 0.9 + i * 1.7) * s.cw * 0.02;
+        const sp_ = SPOTS[i];
+        if (moved) c.style.transform = `rotateY(${sp_.theta.toFixed(4)}rad) rotateX(${sp_.phi.toFixed(4)}rad) translateZ(${R.toFixed(1)}px)`;
+        // normal after the scene's rotateY(yaw) then rotateX(pitch): z tells whether the card faces us
+        const z1 = -sp_.nx * sy + sp_.nz * cy;
+        const z2 = sp_.ny * sp + z1 * cp; // y after the yaw turn is just ny
         const appear = clamp(e * 1.6 - (i / N) * 0.6, 0, 1);
-        const seen = smooth(clamp((depth - 0.2) / 0.45, 0, 1)); // back of the ring is hidden
-        const o = seen * (0.55 + 0.45 * depth) * appear * (1 - clamp(b * 1.15, 0, 1));
-        c.style.transform = `translate3d(${(sn * R).toFixed(1)}px, ${y.toFixed(1)}px, ${(cs * R).toFixed(1)}px)`;
+        const o = smooth(clamp((z2 - 0.02) / 0.3, 0, 1)) * (0.7 + 0.3 * Math.max(0, z2)) * appear * (1 - clamp(b * 1.15, 0, 1));
         c.style.opacity = o.toFixed(3);
-        c.style.pointerEvents = depth > 0.5 && b === 0 ? "auto" : "none";
+        c.style.pointerEvents = z2 > 0.35 && b === 0 ? "auto" : "none";
       }
-      scene.current.style.transform = `rotateX(${(-s.py * 3).toFixed(2)}deg) rotateY(${(s.px * 4).toFixed(2)}deg)`;
+      s.lastR = R;
+      scene.current.style.transform = `rotateX(${pitch.toFixed(4)}rad) rotateY(${yaw.toFixed(4)}rad)`;
     };
     s.render = render;
 
@@ -91,16 +107,17 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
     };
     window.addEventListener("pointermove", onMove, { passive: true });
 
-    // hero only: drag to turn the ring, let go to fling it
+    // hero only: drag to spin the sphere any way, let go to fling it
     let drag = null;
     const onDown = (ev) => {
       if (ev.pointerType === "mouse" && ev.button !== 0) return;
-      drag = { id: ev.pointerId, lx: ev.clientX, lt: performance.now(), moved: 0 };
+      drag = { id: ev.pointerId, lx: ev.clientX, ly: ev.clientY, lt: performance.now(), moved: 0 };
     };
     const onDrag = (ev) => {
       if (!drag || ev.pointerId !== drag.id) return;
       const dx = ev.clientX - drag.lx;
-      drag.moved += Math.abs(dx);
+      const dy = ev.clientY - drag.ly;
+      drag.moved += Math.abs(dx) + Math.abs(dy);
       if (drag.moved > 6 && !s.dragging) {
         s.dragging = true;
         el.classList.add("is-drag");
@@ -108,12 +125,16 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
       }
       if (s.dragging) {
         const now = performance.now();
-        const dr = dx / (s.R * 0.9);
-        s.rot += dr;
-        s.vel = clamp(dr / (Math.max(1, now - drag.lt) / 1000), -4, 4);
+        const dt = Math.max(1, now - drag.lt) / 1000;
+        const k = 0.95 / s.R;
+        s.yaw += dx * k;
+        s.pitch = clamp(s.pitch - dy * k, -1.2, 1.2);
+        s.vyaw = clamp((dx * k) / dt, -5, 5);
+        s.vpitch = clamp((-dy * k) / dt, -5, 5);
         drag.lt = now;
       }
       drag.lx = ev.clientX;
+      drag.ly = ev.clientY;
     };
     const onUp = () => {
       if (!drag) return;
@@ -125,7 +146,7 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
     const onClick = (ev) => {
       if (performance.now() < s.suppressUntil) { ev.preventDefault(); ev.stopPropagation(); }
     };
-    const stop = (ev) => ev.stopPropagation(); // a swipe on the ring must not also change the hero word
+    const stop = (ev) => ev.stopPropagation(); // a swipe on the sphere must not also change the hero word
     if (hero) {
       el.addEventListener("pointerdown", onDown);
       el.addEventListener("pointermove", onDrag);
@@ -147,10 +168,13 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
       if (s.t0 === null) s.t0 = now;
       if (L.burst && s.b0 === null) s.b0 = now;
       if (!s.dragging) {
-        const base = hero ? 0.14 : 0.5;
-        const target = s.hover ? 0 : (base + (hero ? s.px * 0.08 : 0)) * (s.b0 === null ? 1 : 4);
-        s.vel += (target - s.vel) * Math.min(1, dt * 2.5);
-        s.rot += s.vel * dt;
+        const base = hero ? 0.16 : 0.4;
+        const target = s.hover ? 0 : base * (s.b0 === null ? 1 : 4);
+        s.vyaw += (target - s.vyaw) * Math.min(1, dt * 2.2);
+        s.yaw += s.vyaw * dt;
+        s.pitch = clamp(s.pitch + s.vpitch * dt, -1.2, 1.2);
+        s.vpitch *= Math.exp(-dt * 3);
+        s.pitch += (REST_PITCH - s.pitch) * Math.min(1, dt * 0.9); // slowly settles back upright
       }
       s.px += (s.tx - s.px) * Math.min(1, dt * 4);
       s.py += (s.ty - s.py) * Math.min(1, dt * 4);
@@ -173,10 +197,9 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
         el.removeEventListener("touchend", stop);
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hero]);
 
-  // reduced motion: no loop, just draw the still ring once it may show
+  // reduced motion: no loop, just draw the still sphere once it may show
   useEffect(() => {
     const s = S.current;
     if (s.still && run && s.render) s.render(performance.now());
@@ -185,7 +208,7 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
   return (
     <div ref={box} className={`ring ring--${variant}`}>
       <div ref={scene} className="ring__scene">
-        {slugs.map((slug, i) => {
+        {RING_SLUGS.map((slug, i) => {
           const c = getCategory(slug);
           if (!c) return null;
           const props = {
