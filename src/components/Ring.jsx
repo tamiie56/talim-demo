@@ -11,8 +11,8 @@ import { photos } from "../data/photos.js";
 // and stops while you hover a card. In the intro (`burst`) the cards fly out past the camera.
 // Only one element (the scene) is rotated per frame; the cards just fade in and out as they turn.
 export const RING_SLUGS = [
-  "bcs", "hsc", "admission-medical", "bank", "primary", "ielts",
-  "admission-university", "english", "admission-engineering", "university", "madrasa", "govt-job",
+  "bcs", "hsc", "admission-medical", "bank", "primary", "ielts", "admission-university", "english",
+  "admission-engineering", "university", "madrasa", "govt-job", "junior", "ssc", "skills", "technical",
 ];
 
 const TAU = Math.PI * 2;
@@ -40,7 +40,7 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
   const scene = useRef(null);
   const els = useRef([]);
   const S = useRef({
-    yaw: YAW0, pitch: REST_PITCH, vyaw: 0, vpitch: 0, t0: null, b0: null, hover: false, dragging: false, suppressUntil: 0,
+    yaw: YAW0, pitch: REST_PITCH, vyaw: 0, vpitch: 0, t0: null, b0: null, hover: false, mx: -1, my: -1, hoverCheck: 0, dragging: false, suppressUntil: 0,
     px: 0, py: 0, tx: 0, ty: 0, cw: 150, R: 220, lastR: -1, vis: true, still: false, render: null,
   });
   const live = useRef({ run, burst });
@@ -55,9 +55,9 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
     const measure = () => {
       const w = el.clientWidth;
       const h = el.clientHeight;
-      const cw = hero ? clamp(Math.min(w * 0.22, h * 0.21), 84, 200) : clamp(Math.min(w * 0.14, h * 0.2), 70, 150);
+      const cw = hero ? clamp(Math.min(w * 0.26, h * 0.25), 90, 220) : clamp(Math.min(w * 0.14, h * 0.2), 70, 150);
       s.cw = cw;
-      s.R = cw * 1.45;
+      s.R = cw * 1.3; // tight: neighbours almost touch
       el.style.setProperty("--w", `${cw.toFixed(1)}px`);
       s.lastR = -1; // force the cards to be placed again
     };
@@ -68,7 +68,7 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
       const e = easeOut(p);
       const R = s.R * (0.45 + 0.55 * e) * (1 + 1.8 * easeIn(b));
       const yaw = s.yaw + s.px * 0.15 - (1 - e) * 2.2;
-      const pitch = s.pitch + s.py * 0.12;
+      const pitch = s.pitch + s.py * 0.12 + Math.sin(now / 2200) * 0.07;
       const cy = Math.cos(yaw);
       const sy = Math.sin(yaw);
       const cp = Math.cos(pitch);
@@ -99,13 +99,20 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
     const io = new IntersectionObserver(([en]) => { s.vis = en.isIntersecting; }, { threshold: 0 });
     io.observe(el);
 
+    const overCard = (t) => !!(t && t.closest && el.contains(t) && t.closest(".rcard"));
     const onMove = (ev) => {
       if (ev.pointerType === "touch") return;
+      s.mx = ev.clientX;
+      s.my = ev.clientY;
+      s.hover = hero && overCard(ev.target);
       const r = el.getBoundingClientRect();
       s.tx = clamp((ev.clientX - (r.left + r.width / 2)) / (r.width / 2), -1, 1);
       s.ty = clamp((ev.clientY - (r.top + r.height / 2)) / (r.height / 2), -1, 1);
     };
     window.addEventListener("pointermove", onMove, { passive: true });
+    const unhover = () => { s.hover = false; };
+    document.documentElement.addEventListener("mouseleave", unhover);
+    window.addEventListener("blur", unhover);
 
     // hero only: drag to spin the sphere any way, let go to fling it
     let drag = null;
@@ -165,12 +172,18 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
       last = now;
       const L = live.current;
       if (!L.run || !s.vis) return;
+      // a card can turn away under a still pointer, so re-check now and then that it is really over one
+      if (s.hover && now - s.hoverCheck > 120) {
+        s.hoverCheck = now;
+        if (!s.dragging && !overCard(document.elementFromPoint(s.mx, s.my))) s.hover = false;
+      }
       if (s.t0 === null) s.t0 = now;
       if (L.burst && s.b0 === null) s.b0 = now;
       if (!s.dragging) {
-        const base = hero ? 0.16 : 0.4;
+        const base = hero ? 0.26 : 0.4;
         const target = s.hover ? 0 : base * (s.b0 === null ? 1 : 4);
-        s.vyaw += (target - s.vyaw) * Math.min(1, dt * 2.2);
+        // stops quickly under the pointer, picks up again gently when it leaves
+        s.vyaw += (target - s.vyaw) * Math.min(1, dt * (s.hover ? 5 : 1.8));
         s.yaw += s.vyaw * dt;
         s.pitch = clamp(s.pitch + s.vpitch * dt, -1.2, 1.2);
         s.vpitch *= Math.exp(-dt * 3);
@@ -187,6 +200,8 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
       ro.disconnect();
       io.disconnect();
       window.removeEventListener("pointermove", onMove);
+      document.documentElement.removeEventListener("mouseleave", unhover);
+      window.removeEventListener("blur", unhover);
       if (hero) {
         el.removeEventListener("pointerdown", onDown);
         el.removeEventListener("pointermove", onDrag);
@@ -214,8 +229,6 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
           const props = {
             ref: (n) => { els.current[i] = n; },
             className: "rcard",
-            onPointerEnter: () => { S.current.hover = true; },
-            onPointerLeave: () => { S.current.hover = false; },
           };
           const inner = (
             <>
