@@ -75,7 +75,6 @@ export default function Intro() {
       <div className="intro__logo" ref={logo}>
         <img src="/logo-full.png" alt="" />
       </div>
-      <span className="intro__line" />
     </div>
   );
 }

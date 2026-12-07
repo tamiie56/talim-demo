@@ -9,7 +9,9 @@ import { photos } from "../data/photos.js";
 // ("outward"), so the one in front faces you and the rest tilt away in 3D. Cards on the far side stay visible but faint.
 // Drag to spin it in any direction and let go to fling it; it also turns by itself, leans to the pointer
 // and stops while you hover a card. In the intro (`burst`) the cards fly out past the camera.
-// Only one element (the scene) is rotated per frame; the cards just fade in and out as they turn.
+// Like the Earth it turns about a tilted axis. Every card also makes one full 360 degree turn on its own
+// axis while it travels round the back of the sphere. Per frame the scene is rotated once; cards only update
+// their own spin and opacity.
 export const RING_SLUGS = [
   "bcs", "hsc", "admission-medical", "bank", "primary", "ielts", "admission-university", "english",
   "admission-engineering", "university", "madrasa", "govt-job", "junior", "ssc", "skills", "technical",
@@ -17,7 +19,9 @@ export const RING_SLUGS = [
 
 const TAU = Math.PI * 2;
 const GOLDEN = 2.399963229728653; // golden angle: spreads points evenly over a sphere
-const REST_PITCH = 0.1;
+const REST_PITCH = 0.22; // we look slightly down on it, like at a globe
+const TILT = 0.41; // 23.5 degrees: the sphere turns about a tilted axis, like the Earth
+const HALF = Math.PI / 2;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 const easeIn = (t) => t * t * t;
@@ -40,7 +44,7 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
   const scene = useRef(null);
   const els = useRef([]);
   const S = useRef({
-    yaw: YAW0, pitch: REST_PITCH, vyaw: 0, vpitch: 0, t0: null, b0: null, hover: false, mx: -1, my: -1, hoverCheck: 0, dragging: false, suppressUntil: 0,
+    yaw: YAW0, pitch: REST_PITCH, vyaw: 0, vpitch: 0, spins: [], t0: null, b0: null, hover: false, mx: -1, my: -1, hoverCheck: 0, dragging: false, suppressUntil: 0,
     px: 0, py: 0, tx: 0, ty: 0, cw: 150, R: 220, lastR: -1, vis: true, still: false, render: null,
   });
   const live = useRef({ run, burst });
@@ -68,7 +72,7 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
       const e = easeOut(p);
       const R = s.R * (0.45 + 0.55 * e) * (1 + 1.8 * easeIn(b));
       const yaw = s.yaw + s.px * 0.15 - (1 - e) * 2.2;
-      const pitch = s.pitch + s.py * 0.12 + Math.sin(now / 2200) * 0.07;
+      const pitch = s.pitch + s.py * 0.12;
       const cy = Math.cos(yaw);
       const sy = Math.sin(yaw);
       const cp = Math.cos(pitch);
@@ -78,8 +82,14 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
         const c = els.current[i];
         if (!c) continue;
         const sp_ = SPOTS[i];
-        if (moved) c.style.transform = `rotateY(${sp_.theta.toFixed(4)}rad) rotateX(${sp_.phi.toFixed(4)}rad) translateZ(${R.toFixed(1)}px)`;
-        // normal after the scene's rotateY(yaw) then rotateX(pitch): z tells whether the card faces us
+        // behind the sphere (longitude 90..270 degrees from us) the card turns once about its own vertical axis
+        const psi = (((sp_.theta + yaw) % TAU) + TAU) % TAU;
+        const spin = psi > HALF && psi < 3 * HALF ? TAU * smooth((psi - HALF) / Math.PI) : 0;
+        if (moved || Math.abs(spin - (s.spins[i] ?? -1)) > 0.0005) {
+          c.style.transform = `rotateY(${sp_.theta.toFixed(4)}rad) rotateX(${sp_.phi.toFixed(4)}rad) translateZ(${R.toFixed(1)}px) rotateY(${spin.toFixed(4)}rad)`;
+          s.spins[i] = spin;
+        }
+        // normal after the scene's rotateY(yaw) then rotateX(pitch) (rotateZ leaves z alone): z tells whether the card faces us
         const z1 = -sp_.nx * sy + sp_.nz * cy;
         const z2 = sp_.ny * sp + z1 * cp; // y after the yaw turn is just ny
         const appear = clamp(e * 1.6 - (i / N) * 0.6, 0, 1);
@@ -92,7 +102,7 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
         c.style.pointerEvents = z2 > 0.35 && b === 0 ? "auto" : "none";
       }
       s.lastR = R;
-      scene.current.style.transform = `rotateX(${pitch.toFixed(4)}rad) rotateY(${yaw.toFixed(4)}rad)`;
+      scene.current.style.transform = `rotateZ(${TILT}rad) rotateX(${pitch.toFixed(4)}rad) rotateY(${yaw.toFixed(4)}rad)`;
     };
     s.render = render;
 
