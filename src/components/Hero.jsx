@@ -5,6 +5,7 @@ import { heroSlides as slides, heroWall } from "../data/heroSlides.js";
 import { getCategory } from "../data/categories.js";
 import { photos, px } from "../data/photos.js";
 import { site } from "../data/site.js";
+import { useIntroGate } from "../lib/intro.js";
 
 const N = slides.length;
 const DELAY = 5200; // ms per word (keep in sync with --slide-time in CSS)
@@ -34,6 +35,7 @@ export default function Hero() {
   const current = useRef(0);
   const touchX = useRef(null);
   const navigate = useNavigate();
+  const open = useIntroGate(); // waits for the opening animation
 
   const go = useCallback((n) => {
     const next = (n + N) % N;
@@ -44,9 +46,10 @@ export default function Hero() {
   }, []);
 
   useEffect(() => {
+    if (!open) return undefined;
     const id = requestAnimationFrame(() => setReady(true));
     return () => cancelAnimationFrame(id);
-  }, []);
+  }, [open]);
 
   useEffect(() => {
     if (prev === null) return undefined;
