@@ -6,7 +6,7 @@ import { photos } from "../data/photos.js";
 
 // A sphere of photo cards, in the style of the "Sphere" gallery on motion.dev (that one is Motion+ only,
 // so this is our own version): the cards are spread evenly over a sphere and lie flat on its surface
-// ("outward"), so the one in front faces you and the rest tilt away in 3D. Cards on the far side are hidden.
+// ("outward"), so the one in front faces you and the rest tilt away in 3D. Cards on the far side stay visible but faint.
 // Drag to spin it in any direction and let go to fling it; it also turns by itself, leans to the pointer
 // and stops while you hover a card. In the intro (`burst`) the cards fly out past the camera.
 // Only one element (the scene) is rotated per frame; the cards just fade in and out as they turn.
@@ -55,9 +55,9 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
     const measure = () => {
       const w = el.clientWidth;
       const h = el.clientHeight;
-      const cw = hero ? clamp(Math.min(w * 0.26, h * 0.25), 90, 220) : clamp(Math.min(w * 0.14, h * 0.2), 70, 150);
+      const cw = hero ? clamp(Math.min(w * 0.215, h * 0.2), 80, 190) : clamp(Math.min(w * 0.14, h * 0.2), 70, 150);
       s.cw = cw;
-      s.R = cw * 1.3; // tight: neighbours almost touch
+      s.R = cw * 1.7; // measured: front cards never overlap at this spacing
       el.style.setProperty("--w", `${cw.toFixed(1)}px`);
       s.lastR = -1; // force the cards to be placed again
     };
@@ -83,7 +83,11 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
         const z1 = -sp_.nx * sy + sp_.nz * cy;
         const z2 = sp_.ny * sp + z1 * cp; // y after the yaw turn is just ny
         const appear = clamp(e * 1.6 - (i / N) * 0.6, 0, 1);
-        const o = smooth(clamp((z2 - 0.02) / 0.3, 0, 1)) * (0.7 + 0.3 * Math.max(0, z2)) * appear * (1 - clamp(b * 1.15, 0, 1));
+        // front cards are solid, cards on the far side stay visible but faint (seen from behind, like the original);
+        // a card turning edge-on fades out instead of showing as a thin shard
+        const side = 0.22 + 0.78 * smooth(clamp((z2 + 0.1) / 0.5, 0, 1));
+        const sliver = smooth(clamp(Math.abs(z2) / 0.16, 0, 1));
+        const o = side * sliver * appear * (1 - clamp(b * 1.15, 0, 1));
         c.style.opacity = o.toFixed(3);
         c.style.pointerEvents = z2 > 0.35 && b === 0 ? "auto" : "none";
       }
