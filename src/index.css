@@ -382,13 +382,17 @@ a { color: inherit; text-decoration: none; }
 .hero__proof { margin: 16px 0 0; font-size: 14px; color: var(--ink-soft); }
 
 /* 3D photo ring (see Ring.jsx), faded at the top, bottom and towards the text */
-.wall { position: absolute; top: 0; right: 0; bottom: 0; width: 57%; z-index: 1; overflow: hidden;
+.wall { position: absolute; top: 0; right: 0; bottom: 0; width: 50%; z-index: 1; overflow: hidden;
   -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent 78px, #000 210px, #000 calc(100% - 90px), transparent 100%), linear-gradient(90deg, transparent 0, #000 18%);
   mask-image: linear-gradient(180deg, transparent 0, transparent 78px, #000 210px, #000 calc(100% - 90px), transparent 100%), linear-gradient(90deg, transparent 0, #000 18%);
   -webkit-mask-composite: source-in; mask-composite: intersect; }
-.ring { --w: 200px; position: absolute; inset: 0; perspective: 1100px; perspective-origin: 50% 46%; }
+.ring { --w: 150px; position: absolute; inset: 0; perspective: 1800px; perspective-origin: 50% 46%; }
+.ring--intro { perspective: 1300px; }
+.ring--hero { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.ring--hero.is-drag { cursor: grabbing; }
+.ring--hero .rcard__img { -webkit-user-drag: none; }
 .ring__scene { position: absolute; inset: 0; transform-style: preserve-3d; will-change: transform; }
-.rcard { position: absolute; left: 50%; top: 50%; display: block; width: var(--w); height: calc(var(--w) * var(--r)); margin: calc(var(--w) * var(--r) * -.5) 0 0 calc(var(--w) * -.5); border-radius: calc(var(--w) * .11); overflow: hidden; background: #1c1d22; isolation: isolate; opacity: 0; will-change: transform, opacity; box-shadow: 0 18px 40px rgba(23, 24, 28, .22); }
+.rcard { position: absolute; left: 50%; top: 50%; display: block; width: var(--w); height: calc(var(--w) * 1.25); margin: calc(var(--w) * -.625) 0 0 calc(var(--w) * -.5); border-radius: calc(var(--w) * .11); overflow: hidden; background: #1c1d22; isolation: isolate; opacity: 0; will-change: transform, opacity; box-shadow: 0 18px 40px rgba(23, 24, 28, .22); }
 .rcard__img { position: absolute; inset: 0; transition: transform .8s cubic-bezier(.2, .7, .2, 1) !important; }
 .rcard:hover .rcard__img { transform: scale(1.07); }
 .rcard::after { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(12, 12, 14, 0) 50%, rgba(12, 12, 14, .72) 100%); }
@@ -397,7 +401,7 @@ a { color: inherit; text-decoration: none; }
 .rcard__cap em { font-style: normal; font-size: clamp(11px, calc(var(--w) * .06), 13px); color: rgba(255, 255, 255, .8); }
 
 @media (max-width: 1100px) {
-  .wall { width: 54%; }
+  .wall { width: 52%; }
 }
 @media (max-width: 900px) {
   .hero { flex-direction: column; align-items: stretch; min-height: 0; padding: 96px 0 0; }
