@@ -1,24 +1,15 @@
 import { useEffect, useState } from "react";
 
-// The intro plays once per browser tab session. Add ?intro to the URL to force it again.
-const KEY = "talim-intro-seen";
+// The intro plays on every full page load (refresh included), not on in-app navigation.
 const EVT = "talim:intro-reveal";
 
-function decide() {
-  if (typeof window === "undefined") return false;
-  if (new URLSearchParams(window.location.search).has("intro")) return true;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
-  try { if (window.sessionStorage.getItem(KEY)) return false; } catch { /* storage blocked: just play */ }
-  return true;
-}
-
-export const introWillPlay = decide();
+export const introWillPlay =
+  typeof window !== "undefined" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 let revealed = !introWillPlay;
 
-// called by <Intro /> the moment the curtain starts lifting
+// called by <Intro /> the moment the doors start opening
 export function markRevealed() {
   revealed = true;
-  try { window.sessionStorage.setItem(KEY, "1"); } catch { /* ignore */ }
   window.dispatchEvent(new Event(EVT));
 }
 
