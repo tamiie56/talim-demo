@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import Photo from "./Photo.jsx";
-import { heroSlides as slides, heroWall } from "../data/heroSlides.js";
-import { getCategory } from "../data/categories.js";
-import { photos, px } from "../data/photos.js";
+import Ring from "./Ring.jsx";
+import { heroSlides as slides } from "../data/heroSlides.js";
+import { px } from "../data/photos.js";
 import { site } from "../data/site.js";
 import { useIntroGate } from "../lib/intro.js";
 
@@ -11,27 +10,12 @@ const N = slides.length;
 const DELAY = 5200; // ms per word (keep in sync with --slide-time in CSS)
 const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-function WallCard({ slug }) {
-  const c = getCategory(slug);
-  if (!c) return null;
-  return (
-    <Link to={`/courses?category=${slug}`} className="wcard" tabIndex={-1}>
-      <Photo id={photos.categories[slug]} w={520} className="wcard__img" />
-      <span className="wcard__cap">
-        <strong>{c.en}</strong>
-        <em>{c.range}</em>
-      </span>
-    </Link>
-  );
-}
-
 export default function Hero() {
   const [idx, setIdx] = useState(0);
   const [prev, setPrev] = useState(null);
   const [ready, setReady] = useState(false);
   const [paused, setPaused] = useState(false);
   const [q, setQ] = useState("");
-  const root = useRef(null);
   const current = useRef(0);
   const touchX = useRef(null);
   const navigate = useNavigate();
@@ -63,15 +47,6 @@ export default function Hero() {
     return () => clearTimeout(t);
   }, [idx, paused, ready, go]);
 
-  // the wall leans a little against the pointer
-  const onMove = (e) => {
-    const el = root.current;
-    if (!el || reduced() || e.pointerType === "touch") return;
-    const r = el.getBoundingClientRect();
-    el.style.setProperty("--px", (((e.clientX - r.left) / r.width - 0.5) * 2).toFixed(3));
-    el.style.setProperty("--py", (((e.clientY - r.top) / r.height - 0.5) * 2).toFixed(3));
-  };
-
   const search = (e) => {
     e.preventDefault();
     navigate(q.trim() ? `/courses?q=${encodeURIComponent(q.trim())}` : "/courses");
@@ -84,22 +59,10 @@ export default function Hero() {
   };
 
   return (
-    <section ref={root} className={`hero ${ready ? "is-ready" : ""}`} id="top" onPointerMove={onMove}
+    <section className={`hero ${ready ? "is-ready" : ""}`} id="top"
       onTouchStart={(e) => { touchX.current = e.touches[0].clientX; }} onTouchEnd={onTouchEnd}>
       <div className="wall" aria-hidden="true">
-        <div className="wall__tilt">
-          {heroWall.map((col, c) => (
-            <div className={`wall__col wall__col--${c}`} key={c}>
-              <div className="wall__track">
-                {[0, 1].map((copy) => (
-                  <div className="wall__set" key={copy}>
-                    {col.map((slug) => <WallCard key={slug} slug={slug} />)}
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
+        <Ring variant="hero" run={ready} />
       </div>
 
       <div className="container hero__inner">
