@@ -18,7 +18,6 @@ export const RING_SLUGS = [
 ];
 
 const TAU = Math.PI * 2;
-const GOLDEN = 2.399963229728653; // golden angle: spreads points evenly over a sphere
 const REST_PITCH = 0.22; // we look slightly down on it, like at a globe
 const TILT = 0.41; // 23.5 degrees: the sphere turns about a tilted axis, like the Earth
 const HALF = Math.PI / 2;
@@ -28,15 +27,21 @@ const easeIn = (t) => t * t * t;
 const smooth = (t) => t * t * (3 - 2 * t);
 const prefersStill = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// where every card sits: longitude (theta), latitude (phi) and its outward normal
+// Where every card sits: like parallels on a globe. Three rows (45 degrees north, the equator, 45 degrees south),
+// the rows staggered like bricks. The whole sphere turns about its tilted axis, so each row slides sideways
+// together along its own parallel, which is what makes it read as a spinning Earth.
+const RINGS = [[45, 5, 0.5], [0, 6, 0], [-45, 5, 0.5]]; // [latitude, cards in the row, row offset]
 const N = RING_SLUGS.length;
-const SPOTS = RING_SLUGS.map((_, i) => {
-  const phi = Math.asin(1 - (2 * (i + 0.5)) / N);
-  const theta = i * GOLDEN;
-  return { phi, theta, nx: Math.cos(phi) * Math.sin(theta), ny: -Math.sin(phi), nz: Math.cos(phi) * Math.cos(theta) };
+const SPOTS = [];
+RINGS.forEach(([lat, count, off]) => {
+  for (let j = 0; j < count; j += 1) {
+    const phi = (lat * Math.PI) / 180;
+    const theta = ((j + off) / count) * TAU;
+    SPOTS.push({ phi, theta, nx: Math.cos(phi) * Math.sin(theta), ny: -Math.sin(phi), nz: Math.cos(phi) * Math.cos(theta) });
+  }
 });
-const FRONT = SPOTS.reduce((best, s, i) => (Math.abs(s.phi) < Math.abs(SPOTS[best].phi) ? i : best), 0);
-const YAW0 = -SPOTS[FRONT].theta; // starts with the most level card facing you
+const FRONT = SPOTS.findIndex((sp) => sp.phi === 0);
+const YAW0 = -SPOTS[FRONT].theta; // starts with an equator card facing you
 
 export default function Ring({ variant = "hero", run = true, burst = false, eager = false, links = true }) {
   const hero = variant === "hero";
@@ -61,7 +66,7 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
       const h = el.clientHeight;
       const cw = hero ? clamp(Math.min(w * 0.215, h * 0.2), 80, 190) : clamp(Math.min(w * 0.14, h * 0.2), 70, 150);
       s.cw = cw;
-      s.R = cw * 1.7; // measured: front cards never overlap at this spacing
+      s.R = cw * 1.7; // measured: cards in view never overlap at this spacing
       el.style.setProperty("--w", `${cw.toFixed(1)}px`);
       s.lastR = -1; // force the cards to be placed again
     };
@@ -71,8 +76,8 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
       const b = s.b0 === null ? 0 : clamp((now - s.b0) / 1100, 0, 1);
       const e = easeOut(p);
       const R = s.R * (0.45 + 0.55 * e) * (1 + 1.8 * easeIn(b));
-      const yaw = s.yaw + s.px * 0.15 - (1 - e) * 2.2;
-      const pitch = s.pitch + s.py * 0.12;
+      const yaw = s.yaw - (1 - e) * 2.2;
+      const pitch = s.pitch + s.py * 0.06;
       const cy = Math.cos(yaw);
       const sy = Math.sin(yaw);
       const cp = Math.cos(pitch);
@@ -194,8 +199,8 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
       if (s.t0 === null) s.t0 = now;
       if (L.burst && s.b0 === null) s.b0 = now;
       if (!s.dragging) {
-        const base = hero ? 0.26 : 0.4;
-        const target = s.hover ? 0 : base * (s.b0 === null ? 1 : 4);
+        const base = hero ? 0.3 : 0.4;
+        const target = s.hover ? 0 : base * (s.b0 === null ? 1 : 4); // always the same direction, west to east
         // stops quickly under the pointer, picks up again gently when it leaves
         s.vyaw += (target - s.vyaw) * Math.min(1, dt * (s.hover ? 5 : 1.8));
         s.yaw += s.vyaw * dt;
