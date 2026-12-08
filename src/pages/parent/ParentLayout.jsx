@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, Navigate, Outlet, useNavigate } from "react-router-dom";
+import { Link, Navigate, Outlet, useNavigate } from "react-router-dom";
 import Icon from "../../components/Icon.jsx";
+import PanelSidebar from "../../components/PanelSidebar.jsx";
 import { useSession, logout } from "../../lib/session.js";
 import { parentNotices } from "../../data/parent.js";
 import "../../student.css";
 import "../../parent.css";
 
-const RAIL = [
-  { to: "/parent", label: "Overview", icon: "grid", tone: "red", mobile: true },
-  { to: "/parent/children", label: "My children", icon: "users", tone: "amber" },
-  { to: "/parent/courses", label: "Buy courses", icon: "bag", tone: "violet" },
-  { to: "/parent/payments", label: "Payments", icon: "wallet", tone: "orange" },
-  { to: "/", label: "Main site", icon: "home", tone: "green" },
+const ITEMS = [
+  { to: "/parent", label: "Overview", icon: "grid", end: true },
+  { to: "/parent/children", label: "My children", icon: "users" },
+  { to: "/parent/courses", label: "Buy courses", icon: "bag" },
+  { to: "/parent/payments", label: "Payments", icon: "wallet" },
 ];
 
 function TopBar({ user }) {
@@ -36,13 +36,6 @@ function TopBar({ user }) {
       <div className="sp-top__in">
         <Link to="/" className="sp-top__logo" aria-label="Talim home"><img src="/logo-full.png" alt="Talim" /></Link>
         <span className="pp-tag">Parent</span>
-
-        <nav className="sp-top__tabs" aria-label="Parent">
-          <NavLink to="/parent" end><Icon name="grid" size={18} /><span>Overview</span></NavLink>
-          <NavLink to="/parent/children"><Icon name="users" size={18} /><span>My children</span></NavLink>
-          <NavLink to="/parent/courses"><Icon name="bag" size={18} /><span>Buy courses</span></NavLink>
-          <NavLink to="/parent/payments"><Icon name="wallet" size={18} /><span>Payments</span></NavLink>
-        </nav>
 
         <div className="sp-top__right pp-right">
           <Link to="/parent#notices" className="sp-top__icon" aria-label={`${unread} new notices`}>
@@ -71,21 +64,16 @@ function TopBar({ user }) {
 
 export default function ParentLayout() {
   const user = useSession();
+  const navigate = useNavigate();
   if (!user) return <Navigate to="/" replace />;
   if (user.role !== "parent") return <Navigate to="/student" replace />;
+  const out = () => { logout(); navigate("/"); };
 
   return (
     <div className="sp pp">
       <TopBar user={user} />
       <div className="sp-body">
-        <aside className="sp-rail" aria-label="Shortcuts">
-          {RAIL.map((r) => (
-            <NavLink key={r.label} to={r.to} end className={`sp-rail__i tone-${r.tone} ${r.mobile ? "is-mobile" : ""}`}>
-              <span className="sp-rail__ic"><Icon name={r.icon} size={20} /></span>
-              <span className="sp-rail__tx">{r.label}</span>
-            </NavLink>
-          ))}
-        </aside>
+        <PanelSidebar label="Parent" items={ITEMS} user={user} role="Parent account" onLogout={out} />
         <div className="sp-main"><Outlet /></div>
       </div>
       <footer className="sp-foot">

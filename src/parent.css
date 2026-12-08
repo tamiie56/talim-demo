@@ -1,7 +1,6 @@
 /* =====================  Parent panel (extends student.css)  ===================== */
 .pp-tag { padding: 3px 10px; border-radius: 99px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 600; letter-spacing: .02em; }
 .pp-right { margin-left: auto; }
-.pp .sp-top__tabs { margin-left: 6px; }
 .pp-page { max-width: none; margin: 0; } /* fill the whole content area, like the student dashboard */
 .pp-back { display: inline-block; margin-bottom: 12px; font-size: 14.5px; color: var(--ink-soft); }
 .pp-back:hover { color: var(--red); }
@@ -127,7 +126,6 @@
 
 @media (max-width: 900px) {
   .pp-tag { display: none; }
-  .pp .sp-top__tabs { display: none; }
 }
 @media (max-width: 700px) {
   .pp-hero { padding: 26px 20px; }
