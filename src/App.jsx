@@ -11,6 +11,12 @@ import Dashboard from "./pages/student/Dashboard.jsx";
 import MyCourses from "./pages/student/MyCourses.jsx";
 import Report from "./pages/student/Report.jsx";
 import ComingSoon from "./pages/student/ComingSoon.jsx";
+import ParentLayout from "./pages/parent/ParentLayout.jsx";
+import Overview from "./pages/parent/Overview.jsx";
+import Children from "./pages/parent/Children.jsx";
+import ChildReport from "./pages/parent/ChildReport.jsx";
+import BuyCourses from "./pages/parent/BuyCourses.jsx";
+import Payments from "./pages/parent/Payments.jsx";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -22,7 +28,7 @@ function ScrollToTop() {
 
 export default function App() {
   const { pathname } = useLocation();
-  const panel = pathname.startsWith("/student"); // the student panel has its own top bar and footer
+  const panel = pathname.startsWith("/student") || pathname.startsWith("/parent"); // the student and parent panels have their own top bar and footer
   return (
     <>
       <Intro />
@@ -40,6 +46,13 @@ export default function App() {
             <Route path="report" element={<Report />} />
             <Route path="books" element={<ComingSoon title="Free books" text="Free PDFs and e-books for your class will appear here." />} />
             <Route path="subscription" element={<ComingSoon title="Subscription" text="Your plans and payments will appear here once billing is added." />} />
+          </Route>
+          <Route path="/parent" element={<ParentLayout />}>
+            <Route index element={<Overview />} />
+            <Route path="children" element={<Children />} />
+            <Route path="children/:id" element={<ChildReport />} />
+            <Route path="courses" element={<BuyCourses />} />
+            <Route path="payments" element={<Payments />} />
           </Route>
           <Route path="*" element={<div className="container page-empty"><h1>Page not found</h1></div>} />
         </Routes>

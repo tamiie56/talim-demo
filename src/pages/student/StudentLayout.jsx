@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Navigate, Outlet, useNavigate } from "react-router-dom";
 import Icon from "../../components/Icon.jsx";
-import { useSession, logout } from "../../lib/session.js";
+import { useSession, logout, homeFor } from "../../lib/session.js";
 import { notices } from "../../data/student.js";
 import "../../student.css";
 
@@ -96,6 +96,7 @@ function TopBar({ user }) {
 export default function StudentLayout() {
   const user = useSession();
   if (!user) return <Navigate to="/" replace />; // not logged in: back to the public site
+  if (user.role === "parent") return <Navigate to={homeFor(user)} replace />;
 
   return (
     <div className="sp">
