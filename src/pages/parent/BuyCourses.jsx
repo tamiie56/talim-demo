@@ -70,7 +70,14 @@ export default function BuyCourses() {
       (!term || c.title.toLowerCase().includes(term) || c.teacher.toLowerCase().includes(term)));
   }, [child, scope, q]);
 
-  if (!child) return null;
+  if (!child) {
+    return (
+      <div className="sp-page pp-page">
+        <header className="sp-sec"><h1>Buy courses</h1></header>
+        <div className="sp-card sp-empty"><p>Add a child first, then you can buy courses for them.</p><Link to="/parent/children" className="btn btn--primary">Add child</Link></div>
+      </div>
+    );
+  }
   const first = child.name.split(" ")[0];
 
   return (

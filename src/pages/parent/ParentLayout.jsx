@@ -3,22 +3,23 @@ import { Link, Navigate, Outlet, useNavigate } from "react-router-dom";
 import Icon from "../../components/Icon.jsx";
 import PanelSidebar from "../../components/PanelSidebar.jsx";
 import { useSession, logout } from "../../lib/session.js";
-import { parentNotices } from "../../data/parent.js";
+import { useNotices } from "../../lib/family.js";
 import "../../student.css";
 import "../../parent.css";
 
 const ITEMS = [
-  { to: "/parent", label: "Overview", icon: "grid", end: true },
+  { to: "/parent", label: "Dashboard", icon: "grid", end: true },
   { to: "/parent/children", label: "My children", icon: "users" },
   { to: "/parent/courses", label: "Buy courses", icon: "bag" },
   { to: "/parent/payments", label: "Payments", icon: "wallet" },
+  { to: "/parent/notices", label: "Notices", icon: "bell" },
+  { to: "/parent/settings", label: "Settings", icon: "settings" },
 ];
 
-function TopBar({ user }) {
+function TopBar({ user, unread }) {
   const navigate = useNavigate();
   const [menu, setMenu] = useState(false);
   const bar = useRef(null);
-  const unread = parentNotices.filter((n) => n.unread).length;
 
   useEffect(() => {
     const away = (e) => { if (bar.current && !bar.current.contains(e.target)) setMenu(false); };
@@ -38,7 +39,7 @@ function TopBar({ user }) {
         <span className="pp-tag">Parent</span>
 
         <div className="sp-top__right pp-right">
-          <Link to="/parent#notices" className="sp-top__icon" aria-label={`${unread} new notices`}>
+          <Link to="/parent/notices" className="sp-top__icon" aria-label={`${unread} new notices`}>
             <Icon name="bell" size={20} />{unread > 0 && <i>{unread}</i>}
           </Link>
           <div className="sp-drop">
@@ -52,6 +53,7 @@ function TopBar({ user }) {
                 <div className="sp-pop__who"><strong>{user.name}</strong><small>Parent account</small></div>
                 <Link to="/parent/children" onClick={() => setMenu(false)}>My children</Link>
                 <Link to="/parent/payments" onClick={() => setMenu(false)}>Payments</Link>
+                <Link to="/parent/settings" onClick={() => setMenu(false)}>Settings</Link>
                 <button onClick={out}><Icon name="logout" size={16} /> Log out</button>
               </div>
             )}
@@ -65,15 +67,16 @@ function TopBar({ user }) {
 export default function ParentLayout() {
   const user = useSession();
   const navigate = useNavigate();
+  const unread = useNotices().filter((n) => n.unread).length;
   if (!user) return <Navigate to="/" replace />;
   if (user.role !== "parent") return <Navigate to="/student" replace />;
   const out = () => { logout(); navigate("/"); };
 
   return (
     <div className="sp pp">
-      <TopBar user={user} />
+      <TopBar user={user} unread={unread} />
       <div className="sp-body">
-        <PanelSidebar label="Parent" items={ITEMS} user={user} role="Parent account" onLogout={out} />
+        <PanelSidebar label="Parent" items={ITEMS.map((i) => (i.to === "/parent/notices" ? { ...i, badge: unread } : i))} user={user} role="Parent account" onLogout={out} />
         <div className="sp-main"><Outlet /></div>
       </div>
       <footer className="sp-foot">

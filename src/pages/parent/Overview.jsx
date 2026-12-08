@@ -1,8 +1,7 @@
 import { Link } from "react-router-dom";
 import Icon from "../../components/Icon.jsx";
 import { useSession } from "../../lib/session.js";
-import { useFamily } from "../../lib/family.js";
-import { parentNotices } from "../../data/parent.js";
+import { useFamily, useNotices } from "../../lib/family.js";
 import { Avatar, minutes, weekTotal, activeDays, className, avgProgress, summary, fmtDate } from "./shared.jsx";
 
 const greeting = () => {
@@ -13,8 +12,9 @@ const greeting = () => {
 export default function Overview() {
   const user = useSession();
   const { children, purchases } = useFamily();
+  const notices = useNotices();
   if (!user) return null;
-  const unread = parentNotices.filter((n) => n.unread).length;
+  const unread = notices.filter((n) => n.unread).length;
   const spent = purchases.reduce((a, p) => a + p.price, 0);
   const totalWeek = children.reduce((a, c) => a + weekTotal(c), 0);
   const courseCount = children.reduce((a, c) => a + c.enrolled.length, 0);
@@ -50,6 +50,9 @@ export default function Overview() {
         <div className="sp-col">
           <section>
             <header className="sp-sec"><h2>Your children</h2><Link to="/parent/children" className="sp-link">Manage <Icon name="right" size={14} /></Link></header>
+            {children.length === 0 && (
+              <div className="sp-card sp-empty"><p>No child linked yet.</p><Link to="/parent/children" className="btn btn--primary">Add child</Link></div>
+            )}
             <div className="pp-kids">
               {children.map((c) => (
                 <article key={c.id} className="sp-card pp-kid">
@@ -90,8 +93,8 @@ export default function Overview() {
 
         <aside className="sp-col sp-col--side">
           <section className="sp-card sp-notices" id="notices">
-            <header className="sp-sec sp-sec--tight"><h3>Notices {unread > 0 && <span className="sp-badge">{unread}</span>}</h3></header>
-            {parentNotices.map((n) => (
+            <header className="sp-sec sp-sec--tight"><h3>Notices {unread > 0 && <span className="sp-badge">{unread}</span>}</h3><Link to="/parent/notices" className="sp-link">View all <Icon name="right" size={14} /></Link></header>
+            {notices.slice(0, 3).map((n) => (
               <article key={n.id} className="sp-notice">
                 <h4>{n.unread && <i />}{n.title}</h4>
                 <p>{n.body}</p>

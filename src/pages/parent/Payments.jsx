@@ -27,7 +27,7 @@ export default function Payments() {
               const kid = children.find((c) => c.id === p.childId);
               return (
                 <li key={p.id}>
-                  <div><strong>{course?.title}</strong><small>For {kid?.name} · {fmtDate(p.date)}</small></div>
+                  <div><strong>{course?.title}</strong><small>For {kid?.name || "a removed child"} · {fmtDate(p.date)}</small></div>
                   <b>{formatPrice(p.price)}</b>
                 </li>
               );

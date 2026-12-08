@@ -2,7 +2,7 @@ import { Link, NavLink } from "react-router-dom";
 import Icon from "./Icon.jsx";
 
 // Left sidebar shared by the student and parent panels (the only place with panel navigation).
-// items: [{ to, label, icon, end? }]   explore: optional [{ to, label }]
+// items: [{ to, label, icon, end?, badge? }]   explore: optional [{ to, label }]
 export default function PanelSidebar({ label, items, explore, user, role, onLogout }) {
   return (
     <aside className="sb" aria-label={label}>
@@ -12,6 +12,7 @@ export default function PanelSidebar({ label, items, explore, user, role, onLogo
           <NavLink key={i.to} to={i.to} end={i.end} className="sb__i">
             <span className="sb__ic"><Icon name={i.icon} size={19} /></span>
             <span className="sb__tx">{i.label}</span>
+            {i.badge > 0 && <em className="sb__badge" aria-label={`${i.badge} new`}>{i.badge}</em>}
           </NavLink>
         ))}
         {explore && (

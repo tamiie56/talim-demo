@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { baseChildren } from "../data/parent.js";
+import { baseChildren, parentNotices } from "../data/parent.js";
 import { courses } from "../data/courses.js";
 
 // Demo "backend" for the parent panel, kept in localStorage.
@@ -7,7 +7,7 @@ import { courses } from "../data/courses.js";
 // and make useFamily() read from the server; the pages do not need to change.
 const KEY = "talim:family";
 const listeners = new Set();
-const empty = { extraChildren: [], purchases: [], goals: {} };
+const empty = { extraChildren: [], purchases: [], goals: {}, overrides: {}, removed: [], readNotices: [] };
 
 const read = () => {
   try { return { ...empty, ...JSON.parse(localStorage.getItem(KEY)) }; } catch (e) { return empty; }
@@ -34,7 +34,10 @@ const blankChild = (c) => ({
 });
 
 function build(state) {
-  return [...baseChildren, ...state.extraChildren.map(blankChild)].map((c) => {
+  return [...baseChildren, ...state.extraChildren.map(blankChild)]
+    .filter((c) => !state.removed.includes(c.id))
+    .map((c) => ({ ...c, ...(state.overrides[c.id] || {}) }))
+    .map((c) => {
     const goalMin = state.goals[c.id] ?? c.goalMin;
     const bought = state.purchases
       .filter((p) => p.childId === c.id && !c.enrolled.some((e) => e.course.id === p.courseId))
@@ -49,6 +52,16 @@ export function useFamily() {
   const children = useMemo(() => build(state), [state]);
   return { children, purchases: state.purchases };
 }
+
+export function useNotices() {
+  const state = useSyncExternalStore(subscribe, () => cache, () => empty);
+  return useMemo(() => parentNotices.map((n) => ({ ...n, unread: n.unread && !state.readNotices.includes(n.id) })), [state]);
+}
+
+export const markAllRead = () => commit({ ...cache, readNotices: parentNotices.map((n) => n.id) });
+export const updateChild = (id, patch) => commit({ ...cache, overrides: { ...cache.overrides, [id]: { ...cache.overrides[id], ...patch } } });
+export const removeChild = (id) => commit({ ...cache, removed: [...cache.removed, id] });
+export const resetFamily = () => commit(empty); // demo only: back to the starting data
 
 export const addChild = ({ name, classSlug, school }) => {
   const id = `n${Date.now()}`;

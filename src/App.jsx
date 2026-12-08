@@ -17,6 +17,8 @@ import Children from "./pages/parent/Children.jsx";
 import ChildReport from "./pages/parent/ChildReport.jsx";
 import BuyCourses from "./pages/parent/BuyCourses.jsx";
 import Payments from "./pages/parent/Payments.jsx";
+import Notices from "./pages/parent/Notices.jsx";
+import Settings from "./pages/parent/Settings.jsx";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -53,6 +55,8 @@ export default function App() {
             <Route path="children/:id" element={<ChildReport />} />
             <Route path="courses" element={<BuyCourses />} />
             <Route path="payments" element={<Payments />} />
+            <Route path="notices" element={<Notices />} />
+            <Route path="settings" element={<Settings />} />
           </Route>
           <Route path="*" element={<div className="container page-empty"><h1>Page not found</h1></div>} />
         </Routes>
