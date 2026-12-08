@@ -4,7 +4,9 @@ import { useEffect, useState } from "react";
 const EVT = "talim:intro-reveal";
 
 export const introWillPlay =
-  typeof window !== "undefined" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  typeof window !== "undefined" &&
+  !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
+  !window.location.pathname.startsWith("/student"); // no intro when refreshing inside the student panel
 let revealed = !introWillPlay;
 
 // called by <Intro /> the moment the doors start opening

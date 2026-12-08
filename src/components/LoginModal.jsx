@@ -1,0 +1,55 @@
+import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
+import { useNavigate } from "react-router-dom";
+import { loginAsStudent } from "../lib/session.js";
+import Icon from "./Icon.jsx";
+import "../student.css";
+
+// "Login" on the public site. For now there is only a demo student login (no password);
+// real sign-in / sign-up can replace `go()` later.
+export default function LoginModal({ open, onClose }) {
+  const navigate = useNavigate();
+  const first = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    first.current?.focus();
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const go = () => {
+    loginAsStudent();
+    onClose();
+    navigate("/student");
+  };
+
+  return createPortal(
+    <div className="lm" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="lm__box" role="dialog" aria-modal="true" aria-labelledby="lm-title">
+        <button className="lm__x" onClick={onClose} aria-label="Close"><Icon name="close" size={18} /></button>
+        <img className="lm__logo" src="/logo-full.png" alt="Talim" />
+        <h2 id="lm-title">Welcome back</h2>
+        <p className="lm__sub">Choose how you want to continue.</p>
+
+        <button ref={first} className="lm__opt" onClick={go}>
+          <span className="lm__ico"><Icon name="cap" size={24} /></span>
+          <span className="lm__txt"><strong>Login as a student</strong><small>Open your student panel: courses, progress and model tests.</small></span>
+          <Icon name="right" size={18} />
+        </button>
+        <button className="lm__opt is-soon" disabled>
+          <span className="lm__ico"><Icon name="user" size={24} /></span>
+          <span className="lm__txt"><strong>Login as a teacher</strong><small>Coming soon</small></span>
+        </button>
+
+        <p className="lm__note">Sign-up and real login will be added soon. For now this opens a demo student panel.</p>
+      </div>
+    </div>,
+    document.body
+  );
+}

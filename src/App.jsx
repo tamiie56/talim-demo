@@ -6,6 +6,11 @@ import Footer from "./components/Footer.jsx";
 import Home from "./pages/Home.jsx";
 import Courses from "./pages/Courses.jsx";
 import CourseDetail from "./pages/CourseDetail.jsx";
+import StudentLayout from "./pages/student/StudentLayout.jsx";
+import Dashboard from "./pages/student/Dashboard.jsx";
+import MyCourses from "./pages/student/MyCourses.jsx";
+import Report from "./pages/student/Report.jsx";
+import ComingSoon from "./pages/student/ComingSoon.jsx";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -17,22 +22,30 @@ function ScrollToTop() {
 
 export default function App() {
   const { pathname } = useLocation();
+  const panel = pathname.startsWith("/student"); // the student panel has its own top bar and footer
   return (
     <>
       <Intro />
       <ScrollToTop />
-      <Navbar />
+      {!panel && <Navbar />}
       <main>
-        <div key={pathname} className="page">
+        <div key={panel ? "panel" : pathname} className="page">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/courses" element={<Courses />} />
           <Route path="/courses/:id" element={<CourseDetail />} />
+          <Route path="/student" element={<StudentLayout />}>
+            <Route index element={<Dashboard />} />
+            <Route path="courses" element={<MyCourses />} />
+            <Route path="report" element={<Report />} />
+            <Route path="books" element={<ComingSoon title="Free books" text="Free PDFs and e-books for your class will appear here." />} />
+            <Route path="subscription" element={<ComingSoon title="Subscription" text="Your plans and payments will appear here once billing is added." />} />
+          </Route>
           <Route path="*" element={<div className="container page-empty"><h1>Page not found</h1></div>} />
         </Routes>
         </div>
       </main>
-      <Footer />
+      {!panel && <Footer />}
     </>
   );
 }

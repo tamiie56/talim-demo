@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { site } from "../data/site.js";
+import { useSession } from "../lib/session.js";
+import LoginModal from "./LoginModal.jsx";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  
+  const [loginOpen, setLoginOpen] = useState(false);
+  const user = useSession();
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 24);
     on();
@@ -25,16 +28,23 @@ export default function Navbar() {
           {site.nav.map((l) => (
             <NavLink key={l.label} to={l.to} end={l.to === "/"} onClick={close}>{l.label}</NavLink>
           ))}
+          {user
+            ? <Link to="/student" className="btn btn--ghost nav__login-mobile" onClick={close}>My dashboard</Link>
+            : <button className="btn btn--ghost nav__login-mobile" onClick={() => { close(); setLoginOpen(true); }}>Login</button>}
           <Link to="/courses" className="btn btn--primary nav__cta-mobile" onClick={close}>Start free</Link>
         </nav>
 
         <div className="nav__actions">
+          {user
+            ? <Link to="/student" className="btn btn--ghost nav__login">My dashboard</Link>
+            : <button className="btn btn--ghost nav__login" onClick={() => setLoginOpen(true)}>Login</button>}
           <Link to="/courses" className="btn btn--primary nav__cta">Start free</Link>
           <button className="nav__toggle" aria-label="Toggle menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
             <span /><span />
           </button>
         </div>
       </div>
+      <LoginModal open={loginOpen} onClose={() => setLoginOpen(false)} />
     </header>
   );
 }
