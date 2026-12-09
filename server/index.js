@@ -4,13 +4,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createApi } from "./api.js";
+import { createNeonQuery } from "./db.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dist = path.join(root, "dist");
-const file = path.resolve(root, process.env.TALIM_DATA || "server/data/db.json");
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || "0.0.0.0";
-const api = createApi({ file });
+const api = createApi({ query: createNeonQuery() }); // needs DATABASE_URL
 
 const TYPES = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json",
@@ -42,4 +42,4 @@ http.createServer(async (req, res) => {
     console.error("[talim]", e);
     res.writeHead(500); res.end("Server error");
   }
-}).listen(PORT, HOST, () => console.log(`Talim running on http://localhost:${PORT}  (data: ${file})`));
+}).listen(PORT, HOST, () => console.log(`Talim running on http://localhost:${PORT}  (database: Neon)`));
