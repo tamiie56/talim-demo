@@ -191,3 +191,6 @@
   .sb__tx { white-space: nowrap; font-size: 10px; }
   .sb__i { min-width: 0; }
 }
+
+/* dropdown arrow with breathing room (same idea as select.field in index.css) */
+.pp select { appearance: none; -webkit-appearance: none; padding-right: 40px; background-image: var(--chev); background-repeat: no-repeat; background-position: right 14px center; background-size: 16px 16px; cursor: pointer; }

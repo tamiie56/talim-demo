@@ -21,6 +21,11 @@ export default function Courses() {
     setParams(next, { replace: true });
   };
 
+  const groupTitles = { job: "BCS & Jobs", admission: "Admission" };
+  const title = category ? cn(category)
+    : group ? t(groupTitles[group] || groups.find((g) => g.id === group)?.label || "All courses")
+    : freeOnly ? t("Free courses") : t("All courses");
+
   const visibleCats = group ? categories.filter((c) => c.group === group) : categories;
 
   const results = useMemo(() => {
@@ -43,7 +48,7 @@ export default function Courses() {
   return (
     <section className="listing">
       <div className="container">
-        <h1 className="listing__title">{t("All courses")}</h1>
+        <h1 className="listing__title">{title}</h1>
 
         <div className="filters">
           <input className="field" type="search" placeholder={t("Search course or teacher")} value={q}

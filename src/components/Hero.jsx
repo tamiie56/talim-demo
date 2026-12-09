@@ -101,7 +101,6 @@ export default function Hero() {
             {slides.map((s, i) => (
               <button key={i} type="button" className={`path ${i === idx ? "is-current" : ""}`} aria-current={i === idx} onClick={() => go(i)}>
                 {t(s.tab)}
-                <span className="path__line"><i key={`${idx}-${paused}`} className={i === idx ? (paused ? "is-full" : "is-run") : ""} /></span>
               </button>
             ))}
           </div>

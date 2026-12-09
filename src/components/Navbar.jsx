@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { site } from "../data/site.js";
 import { useSession, homeFor } from "../lib/session.js";
 import LoginModal from "./LoginModal.jsx";
@@ -12,6 +12,15 @@ export default function Navbar() {
   const [loginOpen, setLoginOpen] = useState(false);
   const user = useSession();
   const { t } = useI18n();
+  const { pathname, search } = useLocation();
+  const group = new URLSearchParams(search).get("group");
+  // "All courses", "BCS & Jobs" and "Admission" share /courses, so the filter decides which one is lit
+  const isActive = (to) => {
+    if (to === "/") return pathname === "/";
+    const g = new URLSearchParams(to.split("?")[1] || "").get("group");
+    if (g) return pathname === "/courses" && group === g;
+    return pathname.startsWith("/courses") && !group;
+  };
   useEffect(() => {
     const on = () => setScrolled(window.scrollY > 24);
     on();
@@ -29,7 +38,7 @@ export default function Navbar() {
 
         <nav className={`nav__links ${open ? "is-open" : ""}`} aria-label={t("Main")}>
           {site.nav.map((l) => (
-            <NavLink key={l.label} to={l.to} end={l.to === "/"} onClick={close}>{t(l.label)}</NavLink>
+            <Link key={l.label} to={l.to} className={isActive(l.to) ? "active" : ""} aria-current={isActive(l.to) ? "page" : undefined} onClick={close}>{t(l.label)}</Link>
           ))}
           {user
             ? <Link to={homeFor(user)} className="btn btn--ghost nav__login-mobile" onClick={close}>{t("My dashboard")}</Link>

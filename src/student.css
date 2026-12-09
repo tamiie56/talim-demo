@@ -250,3 +250,6 @@
   .lm, .lm__box, .sp-pop { animation: none; }
   .sp-course, .sp-bar i, .sp-bars__c i { transition: none; }
 }
+
+/* class picker in the welcome banner: white arrow with space from the border */
+.sp-class select { appearance: none; -webkit-appearance: none; padding-right: 38px; background-image: var(--chev-white); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px 16px; }
