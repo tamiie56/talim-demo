@@ -13,7 +13,7 @@ Sign-up, login, parent <-> student links, purchases and notices are handled by a
 ### Deploy on Vercel
 1. Push the project to GitHub and import it in Vercel (Framework: Vite, it is detected from `vercel.json`).
 2. In the Vercel project: **Storage** -> **Create Database** -> **Neon** -> connect it to the project. This adds `DATABASE_URL` for you.
-3. Redeploy. The API runs from `api/[...path].js`, the site is served from `dist/`.
+3. Redeploy. The API runs from `api/index.js`, the site is served from `dist/`.
 
 ### Other Node hosts
 `npm run build`, then `DATABASE_URL=... npm start` (port `3000`, change with `PORT`). Behind a reverse proxy set `TRUST_PROXY=1` so login limits use the real visitor IP, and serve the site over https.

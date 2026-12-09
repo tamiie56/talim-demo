@@ -1,4 +1,5 @@
-// Vercel serverless entry: every /api/* request lands here and is answered by server/api.js.
+// Vercel serverless entry: vercel.json rewrites every /api/* request here (the original URL is kept),
+// and server/api.js answers it.
 import { createApi } from "../server/api.js";
 import { createNeonQuery } from "../server/db.js";
 
