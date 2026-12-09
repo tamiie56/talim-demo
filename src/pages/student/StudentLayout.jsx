@@ -3,6 +3,7 @@ import { Link, Navigate, Outlet, useNavigate } from "react-router-dom";
 import Icon from "../../components/Icon.jsx";
 import PanelSidebar from "../../components/PanelSidebar.jsx";
 import LangSwitch from "../../components/LangSwitch.jsx";
+import NotifBell from "../../components/NotifBell.jsx";
 import { useSession, logout, homeFor } from "../../lib/session.js";
 import { useNotices } from "../../lib/notices.js";
 import { useStudentLinks } from "../../lib/links.js";
@@ -34,7 +35,6 @@ function TopBar({ user }) {
   const [menu, setMenu] = useState(false);
   const [q, setQ] = useState("");
   const bar = useRef(null);
-  const unread = useNotices().filter((n) => n.unread).length;
 
   useEffect(() => {
     const away = (e) => { if (bar.current && !bar.current.contains(e.target)) setMenu(false); };
@@ -63,9 +63,7 @@ function TopBar({ user }) {
 
         <div className="sp-top__right">
           <LangSwitch />
-          <Link to="/student/notices" className="sp-top__icon" aria-label={t("{n} new notices", { n: unread })}>
-            <Icon name="bell" size={20} />{unread > 0 && <i>{unread}</i>}
-          </Link>
+          <NotifBell to="/student/notices" />
           <div className="sp-drop">
             <button className="sp-me" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
               <span className="sp-me__av">{t(first)[0]}</span>

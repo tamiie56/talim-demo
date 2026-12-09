@@ -3,6 +3,7 @@ import { Link, Navigate, Outlet, useNavigate } from "react-router-dom";
 import Icon from "../../components/Icon.jsx";
 import PanelSidebar from "../../components/PanelSidebar.jsx";
 import LangSwitch from "../../components/LangSwitch.jsx";
+import NotifBell from "../../components/NotifBell.jsx";
 import { useSession, logout } from "../../lib/session.js";
 import { useNotices } from "../../lib/notices.js";
 import "../../student.css";
@@ -18,7 +19,7 @@ const ITEMS = [
   { to: "/parent/settings", label: "Settings", icon: "settings" },
 ];
 
-function TopBar({ user, unread }) {
+function TopBar({ user }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [menu, setMenu] = useState(false);
@@ -43,9 +44,7 @@ function TopBar({ user, unread }) {
 
         <div className="sp-top__right pp-right">
           <LangSwitch />
-          <Link to="/parent/notices" className="sp-top__icon" aria-label={t("{n} new notices", { n: unread })}>
-            <Icon name="bell" size={20} />{unread > 0 && <i>{unread}</i>}
-          </Link>
+          <NotifBell to="/parent/notices" />
           <div className="sp-drop">
             <button className="sp-me" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
               <span className="sp-me__av">{t(first)[0]}</span>
@@ -78,7 +77,7 @@ export default function ParentLayout() {
 
   return (
     <div className="sp pp">
-      <TopBar user={user} unread={unread} />
+      <TopBar user={user} />
       <div className="sp-body">
         <PanelSidebar label={t("Parent")} items={ITEMS.map((i) => (i.to === "/parent/notices" ? { ...i, badge: unread } : i))} user={user} role={t("Parent account")} onLogout={out} />
         <div className="sp-main"><Outlet /></div>
