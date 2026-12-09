@@ -8,7 +8,7 @@ import { courses } from "../../data/courses.js";
 import { photos } from "../../data/photos.js";
 import { useSession, updateSession } from "../../lib/session.js";
 import { useStudentData } from "../../lib/studentData.js";
-import { useNotices, markAllRead, nt, nd } from "../../lib/notices.js";
+import { useNotices, nt, nd } from "../../lib/notices.js";
 import { useStudentLinks } from "../../lib/links.js";
 import { useI18n } from "../../i18n/index.jsx";
 
@@ -208,7 +208,7 @@ export default function Dashboard() {
 
         <aside className="sp-col sp-col--side">
           <section className="sp-card sp-notices" id="notices">
-            <header className="sp-sec sp-sec--tight"><h3>{t("Notices")} {unread > 0 && <span className="sp-badge">{unread}</span>}</h3>{!user.demo && unread > 0 && <button className="sp-link" onClick={markAllRead}>{t("Mark all as read")}</button>}</header>
+            <header className="sp-sec sp-sec--tight"><h3>{t("Notices")} {unread > 0 && <span className="sp-badge">{unread}</span>}</h3><Link to="/student/notices" className="sp-link">{t("View all")} <Icon name="right" size={14} /></Link></header>
             {notices.length === 0 && <p className="pp-empty">{t("No notices yet.")}</p>}
             {notices.slice(0, 5).map((n) => (
               <article key={n.id} className="sp-notice">

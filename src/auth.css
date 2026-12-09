@@ -58,3 +58,24 @@
 .sp-idcard { display: grid; gap: 6px; }
 .sp-idcard strong { justify-self: start; padding: 6px 12px; border-radius: 10px; border: 1.5px dashed var(--red); background: var(--red-50); color: var(--red-dark); font-family: var(--font-display); font-size: 20px; letter-spacing: .08em; user-select: all; }
 .sp-idcard p { color: var(--ink-soft); font-size: 13.5px; }
+
+/* "Are you a teacher?" line in the login modal */
+.am__teacher { margin-top: 2px; font-size: 13.5px; color: var(--ink-soft); text-align: center; }
+.am__teacher a { font-weight: 600; color: var(--red); }
+.am__teacher a:hover { text-decoration: underline; }
+
+/* /teacher/login and /teacher/signup */
+.ta { display: grid; justify-items: center; padding: 140px 16px 80px; }
+.ta__box { width: min(460px, 100%); padding: 30px 26px 24px; border: 1px solid var(--line); border-radius: 24px; background: #fff; box-shadow: var(--shadow-sm); }
+.ta__tag { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 6px; padding: 3px 10px; border-radius: 99px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+.ta__box h1 { font-size: 28px; }
+.ta__box .lm__sub { margin-bottom: 16px; }
+.ta__soon { display: flex; gap: 12px; margin-bottom: 16px; padding: 12px 14px; border: 1px solid #f3d9a4; border-radius: 14px; background: #fffaf0; color: #8a5a00; transition: box-shadow .2s, border-color .2s; }
+.ta__soon svg { flex: none; margin-top: 2px; }
+.ta__soon div { display: grid; gap: 2px; }
+.ta__soon strong { color: var(--ink); font-size: 14.5px; }
+.ta__soon small { color: var(--ink-soft); font-size: 13px; line-height: 1.45; }
+.ta__soon.is-hit { border-color: var(--red); box-shadow: 0 0 0 3px rgba(229, 38, 45, .14); }
+.ta__switch { margin-top: 14px; text-align: center; font-size: 14px; color: var(--ink-soft); }
+.ta__switch a { font-weight: 600; color: var(--red); }
+.ta__switch a:hover { text-decoration: underline; }

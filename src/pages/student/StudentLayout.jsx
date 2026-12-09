@@ -17,6 +17,7 @@ const ITEMS = [
   { to: "/student/books", label: "Free books", icon: "play" },
   { to: "/student/report", label: "Learning report", icon: "chart" },
   { to: "/student/family", label: "Family", icon: "users" },
+  { to: "/student/notices", label: "Notices", icon: "bell" },
   { to: "/student/subscription", label: "Subscription", icon: "star" },
 ];
 
@@ -62,14 +63,13 @@ function TopBar({ user }) {
 
         <div className="sp-top__right">
           <LangSwitch />
-          <Link to="/student" className="sp-top__icon" aria-label={t("{n} new notices", { n: unread })}>
+          <Link to="/student/notices" className="sp-top__icon" aria-label={t("{n} new notices", { n: unread })}>
             <Icon name="bell" size={20} />{unread > 0 && <i>{unread}</i>}
           </Link>
           <div className="sp-drop">
-            <button className="sp-me" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+            <button className="sp-me" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
               <span className="sp-me__av">{t(first)[0]}</span>
               <span className="sp-me__name">{t(first)}</span>
-              <Icon name="down" size={14} />
             </button>
             {menu && (
               <div className="sp-pop sp-pop--right">
@@ -91,6 +91,7 @@ export default function StudentLayout() {
   const navigate = useNavigate();
   const { t, cn } = useI18n();
   const pending = useStudentLinks(user?.id).requests.length;
+  const unread = useNotices().filter((n) => n.unread).length;
   const userId = user && !user.demo ? user.id : null;
   useEffect(() => { if (userId) touchActive(userId); }, [userId]); // lets the parent see "last active"
   if (!user) return <Navigate to="/" replace />; // not logged in: back to the public site
@@ -101,7 +102,7 @@ export default function StudentLayout() {
     <div className="sp">
       <TopBar user={user} />
       <div className="sp-body">
-        <PanelSidebar label={t("Student")} items={ITEMS.map((i) => (i.to === "/student/family" ? { ...i, badge: pending } : i))} explore={EXPLORE} user={user} role={t("Student · {class}", { class: cn(user.classSlug) })} onLogout={out} />
+        <PanelSidebar label={t("Student")} items={ITEMS.map((i) => (i.to === "/student/family" ? { ...i, badge: pending } : i.to === "/student/notices" ? { ...i, badge: unread } : i))} explore={EXPLORE} user={user} role={t("Student · {class}", { class: cn(user.classSlug) })} onLogout={out} />
         <div className="sp-main"><Outlet /></div>
       </div>
       <footer className="sp-foot">

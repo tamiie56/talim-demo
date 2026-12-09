@@ -47,10 +47,9 @@ function TopBar({ user, unread }) {
             <Icon name="bell" size={20} />{unread > 0 && <i>{unread}</i>}
           </Link>
           <div className="sp-drop">
-            <button className="sp-me" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
+            <button className="sp-me" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
               <span className="sp-me__av">{t(first)[0]}</span>
               <span className="sp-me__name">{t(first)}</span>
-              <Icon name="down" size={14} />
             </button>
             {menu && (
               <div className="sp-pop sp-pop--right">

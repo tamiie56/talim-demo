@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { loginAsStudent, loginAsParent, homeFor } from "../lib/session.js";
 import { signUp, logIn } from "../lib/auth.js";
 import { categories } from "../data/categories.js";
@@ -44,7 +44,7 @@ export default function LoginModal({ open, onClose }) {
     e.preventDefault();
     if (busy) return;
     setBusy(true); setErr("");
-    const res = mode === "login" ? await logIn(f) : await signUp({ ...f, role });
+    const res = mode === "login" ? await logIn({ ...f, role }) : await signUp({ ...f, role });
     setBusy(false);
     if (res.error) { setErr(res.error); return; }
     onClose();
@@ -63,7 +63,7 @@ export default function LoginModal({ open, onClose }) {
         <button className="lm__x" onClick={onClose} aria-label={t("Close")}><Icon name="close" size={18} /></button>
         <img className="lm__logo" src="/logo-full.png" alt="Talim" />
         <h2 id="lm-title">{signup ? t("Create your account") : t("Welcome back")}</h2>
-        <p className="lm__sub" style={{ marginBottom: 0 }}>{signup ? t("Sign up as a student or as a parent.") : t("Log in with your email or phone number.")}</p>
+        <p className="lm__sub" style={{ marginBottom: 0 }}>{signup ? t("Sign up as a student or as a parent.") : role === "parent" ? t("Log in to your parent account.") : t("Log in to your student account.")}</p>
 
         <div className="am__tabs" role="tablist">
           <button role="tab" aria-selected={!signup} className={!signup ? "is-on" : ""} onClick={() => switchMode("login")}>{t("Login")}</button>
@@ -71,8 +71,7 @@ export default function LoginModal({ open, onClose }) {
         </div>
 
         <form className="am__form" onSubmit={submit} key={mode} noValidate>
-          {signup && (
-            <div className="am__roles" role="group" aria-label={t("I am a")}>
+          <div className="am__roles" role="group" aria-label={t("I am a")}>
               <button type="button" className={`am__role ${role === "student" ? "is-on" : ""}`} aria-pressed={role === "student"} onClick={() => setRole("student")}>
                 <span className="lm__ico"><Icon name="cap" size={20} /></span>
                 <strong>{t("Student")}</strong>
@@ -83,8 +82,11 @@ export default function LoginModal({ open, onClose }) {
                 <strong>{t("Parent")}</strong>
                 <small>{t("Monitor your children and buy courses.")}</small>
               </button>
-            </div>
-          )}
+          </div>
+          <p className="am__teacher">
+            {t("Are you a teacher?")}{" "}
+            <Link to={signup ? "/teacher/signup" : "/teacher/login"} onClick={onClose}>{signup ? t("Sign up as a teacher") : t("Login as a teacher")}</Link>
+          </p>
 
           {signup && <label>{t("Full name")}<input autoFocus value={f.name} onChange={set("name")} autoComplete="name" placeholder={t("Full name")} /></label>}
           <label>{t("Email or mobile number")}<input autoFocus={!signup} value={f.ident} onChange={set("ident")} autoComplete="username" inputMode="email" placeholder="name@email.com / 01XXXXXXXXX" /></label>

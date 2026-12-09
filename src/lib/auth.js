@@ -66,13 +66,14 @@ export async function signUp({ role, name, ident, password, classSlug, school })
   return { user: created };
 }
 
-export async function logIn({ ident, password }) {
+export async function logIn({ ident, password, role }) {
   const wrong = { error: "Wrong email/phone or password." };
   const id = parseIdent(ident);
   if (!id || !password) return wrong;
   const user = getDb().users.find((u) => u.ident === id.value);
   if (!user) return wrong;
   if ((await hashPw(password, user.salt)) !== user.hash) return wrong;
+  if (role && user.role !== role) return { error: user.role === "parent" ? "This is a parent account. Choose Parent above and try again." : "This is a student account. Choose Student above and try again." };
   mutate((db) => ({ ...db, users: db.users.map((u) => (u.id === user.id ? { ...u, lastActiveAt: new Date().toISOString() } : u)) }));
   startSession(user);
   return { user };
