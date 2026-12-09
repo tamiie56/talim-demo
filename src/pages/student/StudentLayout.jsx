@@ -4,8 +4,11 @@ import Icon from "../../components/Icon.jsx";
 import PanelSidebar from "../../components/PanelSidebar.jsx";
 import LangSwitch from "../../components/LangSwitch.jsx";
 import { useSession, logout, homeFor } from "../../lib/session.js";
-import { notices } from "../../data/student.js";
+import { useNotices } from "../../lib/notices.js";
+import { useStudentLinks } from "../../lib/links.js";
+import { touchActive } from "../../lib/db.js";
 import "../../student.css";
+import "../../auth.css";
 import { useI18n } from "../../i18n/index.jsx";
 
 const ITEMS = [
@@ -13,6 +16,7 @@ const ITEMS = [
   { to: "/student/courses", label: "My courses", icon: "book" },
   { to: "/student/books", label: "Free books", icon: "play" },
   { to: "/student/report", label: "Learning report", icon: "chart" },
+  { to: "/student/family", label: "Family", icon: "users" },
   { to: "/student/subscription", label: "Subscription", icon: "star" },
 ];
 
@@ -29,7 +33,7 @@ function TopBar({ user }) {
   const [menu, setMenu] = useState(false);
   const [q, setQ] = useState("");
   const bar = useRef(null);
-  const unread = notices.filter((n) => n.unread).length;
+  const unread = useNotices().filter((n) => n.unread).length;
 
   useEffect(() => {
     const away = (e) => { if (bar.current && !bar.current.contains(e.target)) setMenu(false); };
@@ -86,6 +90,9 @@ export default function StudentLayout() {
   const user = useSession();
   const navigate = useNavigate();
   const { t, cn } = useI18n();
+  const pending = useStudentLinks(user?.id).requests.length;
+  const userId = user && !user.demo ? user.id : null;
+  useEffect(() => { if (userId) touchActive(userId); }, [userId]); // lets the parent see "last active"
   if (!user) return <Navigate to="/" replace />; // not logged in: back to the public site
   if (user.role === "parent") return <Navigate to={homeFor(user)} replace />;
   const out = () => { logout(); navigate("/"); };
@@ -94,7 +101,7 @@ export default function StudentLayout() {
     <div className="sp">
       <TopBar user={user} />
       <div className="sp-body">
-        <PanelSidebar label={t("Student")} items={ITEMS} explore={EXPLORE} user={user} role={t("Student · {class}", { class: cn(user.classSlug) })} onLogout={out} />
+        <PanelSidebar label={t("Student")} items={ITEMS.map((i) => (i.to === "/student/family" ? { ...i, badge: pending } : i))} explore={EXPLORE} user={user} role={t("Student · {class}", { class: cn(user.classSlug) })} onLogout={out} />
         <div className="sp-main"><Outlet /></div>
       </div>
       <footer className="sp-foot">

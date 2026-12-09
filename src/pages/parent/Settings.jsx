@@ -39,6 +39,7 @@ export default function Settings() {
           <h3>{t("Your profile")}</h3>
           <form className="pp-form" onSubmit={save}>
             <label>{t("Full name")}<input value={name} onChange={(e) => setName(e.target.value)} required /></label>
+            {!user.demo && <label>{t("Login (email or phone)")}<input value={user.ident || ""} disabled /></label>}
             <label>{t("Phone number")}<input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="01XXX-XXXXXX" /></label>
             <div className="pp-form__row">
               <button className="btn btn--primary" type="submit">{t("Save changes")}</button>
@@ -63,9 +64,9 @@ export default function Settings() {
           <h3>{t("Account")}</h3>
           <div className="pp-acct">
             <button className="btn btn--ghost" onClick={() => { logout(); navigate("/"); }}><Icon name="logout" size={16} /> {t("Log out")}</button>
-            <button className="btn btn--ghost" onClick={() => { resetFamily(); }}>{t("Reset demo data")}</button>
+            {user.demo && <button className="btn btn--ghost" onClick={() => { resetFamily(); }}>{t("Reset demo data")}</button>}
           </div>
-          <p className="pp-form__note">{t("Reset demo data removes added children, purchases and read marks, and goes back to the starting data.")}</p>
+          {user.demo && <p className="pp-form__note">{t("Reset demo data removes added children, purchases and read marks, and goes back to the starting data.")}</p>}
         </section>
       </div>
     </div>

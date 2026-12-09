@@ -4,7 +4,7 @@ import Icon from "../../components/Icon.jsx";
 import PanelSidebar from "../../components/PanelSidebar.jsx";
 import LangSwitch from "../../components/LangSwitch.jsx";
 import { useSession, logout } from "../../lib/session.js";
-import { useNotices } from "../../lib/family.js";
+import { useNotices } from "../../lib/notices.js";
 import "../../student.css";
 import "../../parent.css";
 import { useI18n } from "../../i18n/index.jsx";

@@ -11,6 +11,7 @@ import StudentLayout from "./pages/student/StudentLayout.jsx";
 import Dashboard from "./pages/student/Dashboard.jsx";
 import MyCourses from "./pages/student/MyCourses.jsx";
 import Report from "./pages/student/Report.jsx";
+import Family from "./pages/student/Family.jsx";
 import ComingSoon from "./pages/student/ComingSoon.jsx";
 import ParentLayout from "./pages/parent/ParentLayout.jsx";
 import Overview from "./pages/parent/Overview.jsx";
@@ -55,6 +56,7 @@ export default function App() {
             <Route index element={<Dashboard />} />
             <Route path="courses" element={<MyCourses />} />
             <Route path="report" element={<Report />} />
+            <Route path="family" element={<Family />} />
             <Route path="books" element={<ComingSoon title="Free books" text="Free PDFs and e-books for your class will appear here." />} />
             <Route path="subscription" element={<ComingSoon title="Subscription" text="Your plans and payments will appear here once billing is added." />} />
           </Route>

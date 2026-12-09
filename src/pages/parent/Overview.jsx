@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import Icon from "../../components/Icon.jsx";
 import { useSession } from "../../lib/session.js";
-import { useFamily, useNotices } from "../../lib/family.js";
+import { useFamily } from "../../lib/family.js";
+import { useNotices, nt, nd } from "../../lib/notices.js";
 import { Avatar, weekTotal, activeDays, avgProgress, summary } from "./shared.jsx";
 import { useI18n } from "../../i18n/index.jsx";
 
@@ -96,11 +97,12 @@ export default function Overview() {
         <aside className="sp-col sp-col--side">
           <section className="sp-card sp-notices" id="notices">
             <header className="sp-sec sp-sec--tight"><h3>{t("Notices")} {unread > 0 && <span className="sp-badge">{unread}</span>}</h3><Link to="/parent/notices" className="sp-link">{t("View all")} <Icon name="right" size={14} /></Link></header>
+            {notices.length === 0 && <p className="pp-empty">{t("No notices yet.")}</p>}
             {notices.slice(0, 3).map((n) => (
               <article key={n.id} className="sp-notice">
-                <h4>{n.unread && <i />}{t(n.title)}</h4>
-                <p>{t(n.body)}</p>
-                <small>{t(n.date)}</small>
+                <h4>{n.unread && <i />}{nt(t, n, "title")}</h4>
+                <p>{nt(t, n, "body")}</p>
+                <small>{nd(t, date, n)}</small>
               </article>
             ))}
           </section>

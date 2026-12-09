@@ -1,11 +1,12 @@
 import { Link } from "react-router-dom";
 import CategoryArt from "../../components/CategoryArt.jsx";
 import { getCategory } from "../../data/categories.js";
-import { enrolled } from "../../data/student.js";
+import { useStudentData } from "../../lib/studentData.js";
 import { useI18n } from "../../i18n/index.jsx";
 
 export default function MyCourses() {
   const { t } = useI18n();
+  const { enrolled } = useStudentData();
   return (
     <div className="sp-page">
       <header className="sp-sec"><h1>{t("My courses")}</h1></header>

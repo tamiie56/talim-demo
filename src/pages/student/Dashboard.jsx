@@ -6,8 +6,10 @@ import CategoryArt from "../../components/CategoryArt.jsx";
 import { categories, getCategory } from "../../data/categories.js";
 import { courses } from "../../data/courses.js";
 import { photos } from "../../data/photos.js";
-import { enrolled, notices, streak, week, prep, lessonsThisWeek } from "../../data/student.js";
 import { useSession, updateSession } from "../../lib/session.js";
+import { useStudentData } from "../../lib/studentData.js";
+import { useNotices, markAllRead, nt, nd } from "../../lib/notices.js";
+import { useStudentLinks } from "../../lib/links.js";
 import { useI18n } from "../../i18n/index.jsx";
 
 const greetingKey = () => {
@@ -20,6 +22,7 @@ function Welcome({ user, cat }) {
   const [editing, setEditing] = useState(false);
   const [school, setSchool] = useState(user.school || "");
   const save = (e) => { e.preventDefault(); updateSession({ school: school.trim() }); setEditing(false); };
+  const { enrolled } = useStudentData();
   const resume = enrolled[0];
 
   return (
@@ -60,6 +63,7 @@ function Welcome({ user, cat }) {
 
 function Stats() {
   const { t, num, dur } = useI18n();
+  const { enrolled, week, prep, lessonsThisWeek } = useStudentData();
   const total = week.reduce((a, d) => a + d.min, 0);
   const items = [
     ["clock", "blue", dur(total), t("Studied this week")],
@@ -107,6 +111,7 @@ function CourseTile({ course, progress, last }) {
 
 function Streak() {
   const { t } = useI18n();
+  const { week, streak } = useStudentData();
   const today = week.length - 1;
   return (
     <section className="sp-card sp-streak">
@@ -127,7 +132,8 @@ function Streak() {
 }
 
 function Prep({ slug }) {
-  const { t, num, digitize } = useI18n();
+  const { t, num } = useI18n();
+  const { prep } = useStudentData();
   const r = 52, c = 2 * Math.PI * r;
   const rows = [
     [t("Chapters"), `${num(prep.chapters[0])}/${num(prep.chapters[1])}`],
@@ -157,7 +163,10 @@ function Prep({ slug }) {
 
 export default function Dashboard() {
   const user = useSession();
-  const { t, cn } = useI18n();
+  const { t, cn, date } = useI18n();
+  const { enrolled } = useStudentData();
+  const notices = useNotices();
+  const { requests } = useStudentLinks(user?.id);
   if (!user) return null;
   const cat = getCategory(user.classSlug) || categories[0];
   const mine = new Set(enrolled.map((e) => e.course.id));
@@ -168,6 +177,13 @@ export default function Dashboard() {
   return (
     <div className="sp-dash">
       <Welcome user={user} cat={cat} />
+      {requests.length > 0 && (
+        <Link to="/student/family" className="sp-card sp-alert">
+          <span className="sp-ico tone-amber"><Icon name="users" size={20} /></span>
+          <span><strong>{t(requests.length === 1 ? "{n} parent request is waiting" : "{n} parent requests are waiting", { n: requests.length })}</strong><small>{t("Open the Family page to approve or decline.")}</small></span>
+          <Icon name="right" size={16} />
+        </Link>
+      )}
       <Stats />
 
       <div className="sp-grid">
@@ -177,6 +193,9 @@ export default function Dashboard() {
             <div className="sp-cards">
               {enrolled.map((e) => <CourseTile key={e.course.id} course={e.course} progress={e.progress} last={e.last} />)}
             </div>
+            {enrolled.length === 0 && (
+              <div className="sp-card sp-empty"><p>{t("You have not started any course yet.")}</p><Link to="/courses" className="btn btn--primary">{t("Browse courses")}</Link></div>
+            )}
           </section>
 
           <section>
@@ -189,15 +208,24 @@ export default function Dashboard() {
 
         <aside className="sp-col sp-col--side">
           <section className="sp-card sp-notices" id="notices">
-            <header className="sp-sec sp-sec--tight"><h3>{t("Notices")} {unread > 0 && <span className="sp-badge">{unread}</span>}</h3></header>
-            {notices.map((n) => (
+            <header className="sp-sec sp-sec--tight"><h3>{t("Notices")} {unread > 0 && <span className="sp-badge">{unread}</span>}</h3>{!user.demo && unread > 0 && <button className="sp-link" onClick={markAllRead}>{t("Mark all as read")}</button>}</header>
+            {notices.length === 0 && <p className="pp-empty">{t("No notices yet.")}</p>}
+            {notices.slice(0, 5).map((n) => (
               <article key={n.id} className="sp-notice">
-                <h4>{n.unread && <i />}{t(n.title)}</h4>
-                <p>{t(n.body)}</p>
-                <small>{t(n.date)}</small>
+                <h4>{n.unread && <i />}{nt(t, n, "title")}</h4>
+                <p>{nt(t, n, "body")}</p>
+                <small>{nd(t, date, n)}</small>
               </article>
             ))}
           </section>
+          {!user.demo && (
+            <section className="sp-card sp-idcard">
+              <h3>{t("Your Student ID")}</h3>
+              <strong>{user.code}</strong>
+              <p>{t("Share it with your parent so they can follow your progress.")}</p>
+              <Link to="/student/family" className="sp-link sp-link--strong">{t("Family")} <Icon name="right" size={14} /></Link>
+            </section>
+          )}
           <Streak />
           <Prep slug={cat.slug} />
         </aside>
