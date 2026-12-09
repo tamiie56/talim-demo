@@ -277,3 +277,7 @@
 }
 button.sp-top__icon { padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
 button.sp-top__icon:hover { background: var(--surface); }
+button.np__item { width: 100%; font: inherit; text-align: left; color: inherit; border-top: 0; border-left: 0; border-right: 0; cursor: pointer; }
+button.np__item:hover { background: var(--surface); }
+button.np__item.is-new:hover { background: #ffe4e5; }
+button.np__item:last-child { border-bottom: 0; }

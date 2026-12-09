@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import Icon from "./Icon.jsx";
-import { useNotices, markAllRead, nt, nd } from "../lib/notices.js";
+import { useNotices, markAllRead, markRead, noticeTarget, nt, nd } from "../lib/notices.js";
+import { useSession } from "../lib/session.js";
 import { useI18n } from "../i18n/index.jsx";
 
 // Bell in the top bar: opens a small panel with all notices; "View all" goes to the full Notices page.
@@ -12,6 +13,9 @@ export default function NotifBell({ to }) {
   const [open, setOpen] = useState(false);
   const box = useRef(null);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const role = useSession()?.role === "parent" ? "parent" : "student";
+  const openNotice = (n) => { markRead(n); setOpen(false); navigate(noticeTarget(n, role)); };
 
   useEffect(() => { setOpen(false); }, [pathname]);
 
@@ -40,14 +44,14 @@ export default function NotifBell({ to }) {
           <div className="np__list">
             {notices.length === 0 && <p className="np__empty">{t("No notices yet.")}</p>}
             {notices.map((n) => (
-              <div key={n.id} className={`np__item ${n.unread ? "is-new" : ""}`}>
+              <button type="button" key={n.id} className={`np__item ${n.unread ? "is-new" : ""}`} onClick={() => openNotice(n)}>
                 <span className="np__ico"><Icon name="bell" size={16} /></span>
                 <div>
                   <h4>{nt(t, n, "title")}</h4>
                   <p>{nt(t, n, "body")}</p>
                   <small>{nd(t, date, n)}</small>
                 </div>
-              </div>
+              </button>
             ))}
           </div>
 

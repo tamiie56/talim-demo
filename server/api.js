@@ -364,8 +364,9 @@ export function createApi({ query }) {
     return { ok: true };
   });
 
-  route("POST", "/notices/read", async ({ user }) => {
-    await query("UPDATE notices SET read = true WHERE user_id = $1 AND read = false", [user.id]);
+  route("POST", "/notices/read", async ({ user, body }) => {
+    if (typeof body.id === "string" && body.id) await query("UPDATE notices SET read = true WHERE user_id = $1 AND id = $2", [user.id, body.id]); // one notice
+    else await query("UPDATE notices SET read = true WHERE user_id = $1 AND read = false", [user.id]); // all of them
     return { ok: true };
   });
 

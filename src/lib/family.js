@@ -74,6 +74,7 @@ export function useDemoNotices() {
   return useMemo(() => parentNotices.map((n) => ({ ...n, unread: n.unread && !state.readNotices.includes(n.id) })), [state]);
 }
 export const markDemoRead = () => commit({ ...cache, readNotices: parentNotices.map((n) => n.id) });
+export const markDemoNoticeRead = (id) => commit({ ...cache, readNotices: [...new Set([...cache.readNotices, id])] });
 
 const realParent = () => { const me = getSession(); return me && !me.demo && me.role === "parent" ? me : null; };
 
