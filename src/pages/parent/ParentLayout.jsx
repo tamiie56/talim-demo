@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, Outlet, useNavigate } from "react-router-dom";
 import Icon from "../../components/Icon.jsx";
 import PanelSidebar from "../../components/PanelSidebar.jsx";
+import LangSwitch from "../../components/LangSwitch.jsx";
 import { useSession, logout } from "../../lib/session.js";
 import { useNotices } from "../../lib/family.js";
 import "../../student.css";
 import "../../parent.css";
+import { useI18n } from "../../i18n/index.jsx";
 
 const ITEMS = [
   { to: "/parent", label: "Dashboard", icon: "grid", end: true },
@@ -17,6 +19,7 @@ const ITEMS = [
 ];
 
 function TopBar({ user, unread }) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [menu, setMenu] = useState(false);
   const bar = useRef(null);
@@ -35,26 +38,27 @@ function TopBar({ user, unread }) {
   return (
     <header className="sp-top" ref={bar}>
       <div className="sp-top__in">
-        <Link to="/" className="sp-top__logo" aria-label="Talim home"><img src="/logo-full.png" alt="Talim" /></Link>
-        <span className="pp-tag">Parent</span>
+        <Link to="/" className="sp-top__logo" aria-label={t("Talim home")}><img src="/logo-full.png" alt="Talim" /></Link>
+        <span className="pp-tag">{t("Parent")}</span>
 
         <div className="sp-top__right pp-right">
-          <Link to="/parent/notices" className="sp-top__icon" aria-label={`${unread} new notices`}>
+          <LangSwitch />
+          <Link to="/parent/notices" className="sp-top__icon" aria-label={t("{n} new notices", { n: unread })}>
             <Icon name="bell" size={20} />{unread > 0 && <i>{unread}</i>}
           </Link>
           <div className="sp-drop">
             <button className="sp-me" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
-              <span className="sp-me__av">{first[0]}</span>
-              <span className="sp-me__name">{first}</span>
+              <span className="sp-me__av">{t(first)[0]}</span>
+              <span className="sp-me__name">{t(first)}</span>
               <Icon name="down" size={14} />
             </button>
             {menu && (
               <div className="sp-pop sp-pop--right">
-                <div className="sp-pop__who"><strong>{user.name}</strong><small>Parent account</small></div>
-                <Link to="/parent/children" onClick={() => setMenu(false)}>My children</Link>
-                <Link to="/parent/payments" onClick={() => setMenu(false)}>Payments</Link>
-                <Link to="/parent/settings" onClick={() => setMenu(false)}>Settings</Link>
-                <button onClick={out}><Icon name="logout" size={16} /> Log out</button>
+                <div className="sp-pop__who"><strong>{t(user.name)}</strong><small>{t("Parent account")}</small></div>
+                <Link to="/parent/children" onClick={() => setMenu(false)}>{t("My children")}</Link>
+                <Link to="/parent/payments" onClick={() => setMenu(false)}>{t("Payments")}</Link>
+                <Link to="/parent/settings" onClick={() => setMenu(false)}>{t("Settings")}</Link>
+                <button onClick={out}><Icon name="logout" size={16} /> {t("Log out")}</button>
               </div>
             )}
           </div>
@@ -67,6 +71,7 @@ function TopBar({ user, unread }) {
 export default function ParentLayout() {
   const user = useSession();
   const navigate = useNavigate();
+  const { t } = useI18n();
   const unread = useNotices().filter((n) => n.unread).length;
   if (!user) return <Navigate to="/" replace />;
   if (user.role !== "parent") return <Navigate to="/student" replace />;
@@ -76,12 +81,12 @@ export default function ParentLayout() {
     <div className="sp pp">
       <TopBar user={user} unread={unread} />
       <div className="sp-body">
-        <PanelSidebar label="Parent" items={ITEMS.map((i) => (i.to === "/parent/notices" ? { ...i, badge: unread } : i))} user={user} role="Parent account" onLogout={out} />
+        <PanelSidebar label={t("Parent")} items={ITEMS.map((i) => (i.to === "/parent/notices" ? { ...i, badge: unread } : i))} user={user} role={t("Parent account")} onLogout={out} />
         <div className="sp-main"><Outlet /></div>
       </div>
       <footer className="sp-foot">
-        <span>© 2026 Talim · Demo project</span>
-        <span><Link to="/courses">All courses</Link> · <Link to="/">Main site</Link></span>
+        <span>{t("© 2026 Talim · Demo project")}</span>
+        <span><Link to="/courses">{t("All courses")}</Link> · <Link to="/">{t("Main site")}</Link></span>
       </footer>
     </div>
   );

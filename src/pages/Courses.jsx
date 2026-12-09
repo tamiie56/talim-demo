@@ -3,8 +3,10 @@ import { useSearchParams } from "react-router-dom";
 import { categories, groups } from "../data/categories.js";
 import { courses } from "../data/courses.js";
 import CourseCard from "../components/CourseCard.jsx";
+import { useI18n } from "../i18n/index.jsx";
 
 export default function Courses() {
+  const { t, cn } = useI18n();
   const [params, setParams] = useSearchParams();
   const category = params.get("category") || "";
   const group = params.get("group") || "";
@@ -27,7 +29,7 @@ export default function Courses() {
       (!category || c.category === category) &&
       (!groupSlugs || groupSlugs.includes(c.category)) &&
       (!freeOnly || c.price === 0) &&
-      (!q || `${c.title} ${c.teacher}`.toLowerCase().includes(q.toLowerCase()))
+      (!q || `${c.title} ${c.teacher} ${t(c.title)} ${t(c.teacher)}`.toLowerCase().includes(q.toLowerCase()))
     );
     const by = {
       popular: (a, b) => b.students - a.students,
@@ -36,49 +38,49 @@ export default function Courses() {
       high: (a, b) => b.price - a.price,
     }[sort];
     return list.sort(by);
-  }, [category, group, q, sort, freeOnly]);
+  }, [category, group, q, sort, freeOnly, t]);
 
   return (
     <section className="listing">
       <div className="container">
-        <h1 className="listing__title">All courses</h1>
+        <h1 className="listing__title">{t("All courses")}</h1>
 
         <div className="filters">
-          <input className="field" type="search" placeholder="Search course or teacher" value={q}
-            onChange={(e) => set("q", e.target.value)} aria-label="Search courses" />
-          <select className="field" value={group} onChange={(e) => set("group", e.target.value)} aria-label="Group">
-            <option value="">All groups</option>
-            {groups.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+          <input className="field" type="search" placeholder={t("Search course or teacher")} value={q}
+            onChange={(e) => set("q", e.target.value)} aria-label={t("Search courses")} />
+          <select className="field" value={group} onChange={(e) => set("group", e.target.value)} aria-label={t("Group")}>
+            <option value="">{t("All groups")}</option>
+            {groups.map((g) => <option key={g.id} value={g.id}>{t(g.label)}</option>)}
           </select>
-          <select className="field" value={sort} onChange={(e) => set("sort", e.target.value)} aria-label="Sort by">
-            <option value="popular">Most popular</option>
-            <option value="rating">Top rated</option>
-            <option value="low">Price: low to high</option>
-            <option value="high">Price: high to low</option>
+          <select className="field" value={sort} onChange={(e) => set("sort", e.target.value)} aria-label={t("Sort by")}>
+            <option value="popular">{t("Most popular")}</option>
+            <option value="rating">{t("Top rated")}</option>
+            <option value="low">{t("Price: low to high")}</option>
+            <option value="high">{t("Price: high to low")}</option>
           </select>
           <label className="check">
-            <input type="checkbox" checked={freeOnly} onChange={(e) => set("free", e.target.checked ? "1" : "")} /> Free only
+            <input type="checkbox" checked={freeOnly} onChange={(e) => set("free", e.target.checked ? "1" : "")} /> {t("Free only")}
           </label>
         </div>
 
         <div className="chips chips--scroll">
-          <button className={`chip ${!category ? "is-active" : ""}`} onClick={() => set("category", "")}>All levels</button>
+          <button className={`chip ${!category ? "is-active" : ""}`} onClick={() => set("category", "")}>{t("All levels")}</button>
           {visibleCats.map((c) => (
             <button key={c.slug} className={`chip ${category === c.slug ? "is-active" : ""}`} onClick={() => set("category", c.slug)}>
-              {c.en}
+              {cn(c.slug)}
             </button>
           ))}
         </div>
 
-        <p className="listing__count">{results.length} {results.length === 1 ? "course" : "courses"}</p>
+        <p className="listing__count">{t(results.length === 1 ? "{n} course" : "{n} courses", { n: results.length })}</p>
 
         {results.length ? (
           <div className="course-grid">{results.map((c) => <CourseCard key={c.id} course={c} />)}</div>
         ) : (
           <div className="page-empty">
-            <h2>No courses match</h2>
-            <p>Try a different level or clear the search.</p>
-            <button className="btn btn--primary" onClick={() => setParams({})}>Clear filters</button>
+            <h2>{t("No courses match")}</h2>
+            <p>{t("Try a different level or clear the search.")}</p>
+            <button className="btn btn--primary" onClick={() => setParams({})}>{t("Clear filters")}</button>
           </div>
         )}
       </div>

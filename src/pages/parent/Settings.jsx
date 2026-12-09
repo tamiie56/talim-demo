@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import Icon from "../../components/Icon.jsx";
 import { useSession, updateSession, logout } from "../../lib/session.js";
 import { resetFamily } from "../../lib/family.js";
+import { useI18n } from "../../i18n/index.jsx";
 
 const PREFS = [
   ["weekly", "Weekly report", "Get a summary of every child's week."],
@@ -12,6 +13,7 @@ const PREFS = [
 
 export default function Settings() {
   const user = useSession();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [name, setName] = useState(user?.name || "");
   const [phone, setPhone] = useState(user?.phone || "");
@@ -30,40 +32,40 @@ export default function Settings() {
 
   return (
     <div className="sp-page pp-page">
-      <header className="sp-sec"><h1>Settings</h1></header>
+      <header className="sp-sec"><h1>{t("Settings")}</h1></header>
 
       <div className="pp-set">
         <section className="sp-card">
-          <h3>Your profile</h3>
+          <h3>{t("Your profile")}</h3>
           <form className="pp-form" onSubmit={save}>
-            <label>Full name<input value={name} onChange={(e) => setName(e.target.value)} required /></label>
-            <label>Phone number<input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="01XXX-XXXXXX" /></label>
+            <label>{t("Full name")}<input value={name} onChange={(e) => setName(e.target.value)} required /></label>
+            <label>{t("Phone number")}<input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="01XXX-XXXXXX" /></label>
             <div className="pp-form__row">
-              <button className="btn btn--primary" type="submit">Save changes</button>
-              {saved && <span className="pp-saved"><Icon name="check" size={16} /> Saved</span>}
+              <button className="btn btn--primary" type="submit">{t("Save changes")}</button>
+              {saved && <span className="pp-saved"><Icon name="check" size={16} /> {t("Saved")}</span>}
             </div>
           </form>
         </section>
 
         <section className="sp-card">
-          <h3>Notifications</h3>
+          <h3>{t("Notifications")}</h3>
           <ul className="pp-toggles">
             {PREFS.map(([key, title, sub]) => (
               <li key={key}>
-                <div><strong>{title}</strong><small>{sub}</small></div>
-                <button role="switch" aria-checked={prefs[key]} aria-label={title} className={`pp-switch ${prefs[key] ? "is-on" : ""}`} onClick={() => toggle(key)}><i /></button>
+                <div><strong>{t(title)}</strong><small>{t(sub)}</small></div>
+                <button role="switch" aria-checked={prefs[key]} aria-label={t(title)} className={`pp-switch ${prefs[key] ? "is-on" : ""}`} onClick={() => toggle(key)}><i /></button>
               </li>
             ))}
           </ul>
         </section>
 
         <section className="sp-card">
-          <h3>Account</h3>
+          <h3>{t("Account")}</h3>
           <div className="pp-acct">
-            <button className="btn btn--ghost" onClick={() => { logout(); navigate("/"); }}><Icon name="logout" size={16} /> Log out</button>
-            <button className="btn btn--ghost" onClick={() => { resetFamily(); }}>Reset demo data</button>
+            <button className="btn btn--ghost" onClick={() => { logout(); navigate("/"); }}><Icon name="logout" size={16} /> {t("Log out")}</button>
+            <button className="btn btn--ghost" onClick={() => { resetFamily(); }}>{t("Reset demo data")}</button>
           </div>
-          <p className="pp-form__note">Reset demo data removes added children, purchases and read marks, and goes back to the starting data.</p>
+          <p className="pp-form__note">{t("Reset demo data removes added children, purchases and read marks, and goes back to the starting data.")}</p>
         </section>
       </div>
     </div>

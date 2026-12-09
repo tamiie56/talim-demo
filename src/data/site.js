@@ -1,6 +1,6 @@
 export const site = {
   name: "Talim",
-  tagline: "শিখুন, খেলুন, এগিয়ে যান",
+  tagline: "Learn, play, move ahead",
   nav: [
     { label: "Home", to: "/" },
     { label: "All courses", to: "/courses" },

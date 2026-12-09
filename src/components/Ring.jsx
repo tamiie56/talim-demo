@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import Photo from "./Photo.jsx";
 import { getCategory } from "../data/categories.js";
 import { photos } from "../data/photos.js";
+import { useI18n } from "../i18n/index.jsx";
 
 // A sphere of photo cards, in the style of the "Sphere" gallery on motion.dev (that one is Motion+ only,
 // so this is our own version): the cards are spread evenly over a sphere and lie flat on its surface
@@ -44,6 +45,7 @@ const FRONT = SPOTS.findIndex((sp) => sp.phi === 0);
 const YAW0 = -SPOTS[FRONT].theta; // starts with an equator card facing you
 
 export default function Ring({ variant = "hero", run = true, burst = false, eager = false, links = true }) {
+  const { t, cn } = useI18n();
   const hero = variant === "hero";
   const box = useRef(null);
   const scene = useRef(null);
@@ -252,7 +254,7 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
           const inner = (
             <>
               <Photo id={photos.categories[slug]} w={520} className="rcard__img" eager={eager} />
-              <span className="rcard__cap"><strong>{c.en}</strong><em>{c.range}</em></span>
+              <span className="rcard__cap"><strong>{cn(slug)}</strong><em>{t(c.range)}</em></span>
             </>
           );
           return links

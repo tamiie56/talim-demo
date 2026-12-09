@@ -439,3 +439,14 @@ html.is-intro .nav__logo-img { opacity: 0; }
 @media (max-width: 760px) {
   .intro__logo { width: clamp(180px, 58vw, 280px); }
 }
+
+/* ---------- Language switch (EN | বাংলা) ---------- */
+.lang { display: inline-flex; padding: 3px; border-radius: 99px; background: rgba(23, 24, 28, .06); }
+.lang button { height: 30px; padding: 0 12px; border: 0; border-radius: 99px; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink-soft); cursor: pointer; transition: background .18s, color .18s; }
+.lang button:hover { color: var(--ink); }
+.lang button.is-on { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(23, 24, 28, .15); }
+
+/* Bangla needs a little more room than Latin text (matras above and below the line) */
+html[lang="bn"] body { line-height: 1.75; }
+html[lang="bn"] h1, html[lang="bn"] h2, html[lang="bn"] h3, html[lang="bn"] h4 { letter-spacing: 0; line-height: 1.4; }
+html[lang="bn"] .btn, html[lang="bn"] .chip { line-height: 1.5; }

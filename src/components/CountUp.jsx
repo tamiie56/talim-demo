@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { useI18n } from "../i18n/index.jsx";
 
 export default function CountUp({ value, suffix = "", decimals = 0, duration = 1600 }) {
+  const { num, digitize } = useI18n();
   const ref = useRef(null);
   const [n, setN] = useState(0);
 
@@ -23,6 +25,6 @@ export default function CountUp({ value, suffix = "", decimals = 0, duration = 1
     return () => { io.disconnect(); cancelAnimationFrame(raf); };
   }, [value, duration]);
 
-  const text = decimals ? n.toFixed(decimals) : Math.round(n).toLocaleString("en-IN");
-  return <span ref={ref}>{text}{suffix}</span>;
+  const text = decimals ? num(n, decimals) : num(Math.round(n));
+  return <span ref={ref}>{text}{digitize(suffix)}</span>;
 }

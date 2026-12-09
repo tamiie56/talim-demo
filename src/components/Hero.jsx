@@ -5,6 +5,7 @@ import { heroSlides as slides } from "../data/heroSlides.js";
 import { px } from "../data/photos.js";
 import { site } from "../data/site.js";
 import { useIntroGate } from "../lib/intro.js";
+import { useI18n } from "../i18n/index.jsx";
 
 const N = slides.length;
 const DELAY = 5200; // ms per word (keep in sync with --slide-time in CSS)
@@ -19,6 +20,7 @@ export default function Hero() {
   const current = useRef(0);
   const touchX = useRef(null);
   const navigate = useNavigate();
+  const { t } = useI18n();
   const open = useIntroGate(); // waits for the opening animation
 
   const go = useCallback((n) => {
@@ -68,11 +70,11 @@ export default function Hero() {
       <div className="container hero__inner">
         <div className="hero__copy" onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}>
           <p className="hero__title" role="heading" aria-level={1}>
-            <span className="hline"><span>Get ready for</span></span>
+            <span className="hline"><span>{t("Get ready for")}</span></span>
             <span className="roll">
               {slides.map((s, i) => (
                 <span key={i} className={`roll__w ${ready && i === idx ? "is-active" : ""} ${i === prev ? "is-leaving" : ""}`}
-                  style={{ "--bg": `url(${px(s.photo, 900)})` }} aria-hidden={i !== idx}>{s.word}</span>
+                  style={{ "--bg": `url(${px(s.photo, 900)})` }} aria-hidden={i !== idx}>{t(s.word)}</span>
               ))}
             </span>
           </p>
@@ -80,8 +82,8 @@ export default function Hero() {
           <div className="hero__stage">
             {slides.map((s, i) => (
               <div key={i} className={`astext ${ready && i === idx ? "is-active" : ""}`} aria-hidden={i !== idx}>
-                <p className="astext__sub">{s.sub}</p>
-                <Link to={s.cta.to} tabIndex={i === idx ? 0 : -1} className="btn btn--primary btn--lg astext__cta">{s.cta.label}</Link>
+                <p className="astext__sub">{t(s.sub)}</p>
+                <Link to={s.cta.to} tabIndex={i === idx ? 0 : -1} className="btn btn--primary btn--lg astext__cta">{t(s.cta.label)}</Link>
               </div>
             ))}
           </div>
@@ -89,21 +91,21 @@ export default function Hero() {
           <form className="hero__search" onSubmit={search} role="search">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
             <input type="search" value={q} onChange={(e) => setQ(e.target.value)}
-              placeholder="Search a class, exam or subject" aria-label="Search courses" />
-            <button type="submit" aria-label="Search">
+              placeholder={t("Search a class, exam or subject")} aria-label={t("Search courses")} />
+            <button type="submit" aria-label={t("Search")}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
             </button>
           </form>
 
-          <div className="paths" role="group" aria-label="Popular paths">
+          <div className="paths" role="group" aria-label={t("Popular paths")}>
             {slides.map((s, i) => (
               <button key={i} type="button" className={`path ${i === idx ? "is-current" : ""}`} aria-current={i === idx} onClick={() => go(i)}>
-                {s.tab}
+                {t(s.tab)}
                 <span className="path__line"><i key={`${idx}-${paused}`} className={i === idx ? (paused ? "is-full" : "is-run") : ""} /></span>
               </button>
             ))}
           </div>
-          <p className="hero__proof">{site.stats}</p>
+          <p className="hero__proof">{t(site.stats)}</p>
         </div>
       </div>
     </section>

@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, Outlet, useNavigate } from "react-router-dom";
 import Icon from "../../components/Icon.jsx";
 import PanelSidebar from "../../components/PanelSidebar.jsx";
+import LangSwitch from "../../components/LangSwitch.jsx";
 import { useSession, logout, homeFor } from "../../lib/session.js";
 import { notices } from "../../data/student.js";
-import { getCategory } from "../../data/categories.js";
 import "../../student.css";
+import { useI18n } from "../../i18n/index.jsx";
 
 const ITEMS = [
   { to: "/student", label: "Dashboard", icon: "grid", end: true },
@@ -23,6 +24,7 @@ const EXPLORE = [
 ];
 
 function TopBar({ user }) {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [menu, setMenu] = useState(false);
   const [q, setQ] = useState("");
@@ -47,29 +49,30 @@ function TopBar({ user }) {
   return (
     <header className="sp-top" ref={bar}>
       <div className="sp-top__in">
-        <Link to="/" className="sp-top__logo" aria-label="Talim home"><img src="/logo-full.png" alt="Talim" /></Link>
+        <Link to="/" className="sp-top__logo" aria-label={t("Talim home")}><img src="/logo-full.png" alt="Talim" /></Link>
 
         <form className="sp-top__search" onSubmit={search} role="search">
           <Icon name="search" size={18} />
-          <input type="search" placeholder="Search courses or teachers" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search" />
+          <input type="search" placeholder={t("Search courses or teachers")} value={q} onChange={(e) => setQ(e.target.value)} aria-label={t("Search")} />
         </form>
 
         <div className="sp-top__right">
-          <Link to="/student" className="sp-top__icon" aria-label={`${unread} new notices`}>
+          <LangSwitch />
+          <Link to="/student" className="sp-top__icon" aria-label={t("{n} new notices", { n: unread })}>
             <Icon name="bell" size={20} />{unread > 0 && <i>{unread}</i>}
           </Link>
           <div className="sp-drop">
             <button className="sp-me" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>
-              <span className="sp-me__av">{first[0]}</span>
-              <span className="sp-me__name">{first}</span>
+              <span className="sp-me__av">{t(first)[0]}</span>
+              <span className="sp-me__name">{t(first)}</span>
               <Icon name="down" size={14} />
             </button>
             {menu && (
               <div className="sp-pop sp-pop--right">
-                <div className="sp-pop__who"><strong>{user.name}</strong><small>Student</small></div>
-                <Link to="/student/courses" onClick={() => setMenu(false)}>My courses</Link>
-                <Link to="/student/report" onClick={() => setMenu(false)}>Learning report</Link>
-                <button onClick={out}><Icon name="logout" size={16} /> Log out</button>
+                <div className="sp-pop__who"><strong>{t(user.name)}</strong><small>{t("Student")}</small></div>
+                <Link to="/student/courses" onClick={() => setMenu(false)}>{t("My courses")}</Link>
+                <Link to="/student/report" onClick={() => setMenu(false)}>{t("Learning report")}</Link>
+                <button onClick={out}><Icon name="logout" size={16} /> {t("Log out")}</button>
               </div>
             )}
           </div>
@@ -82,6 +85,7 @@ function TopBar({ user }) {
 export default function StudentLayout() {
   const user = useSession();
   const navigate = useNavigate();
+  const { t, cn } = useI18n();
   if (!user) return <Navigate to="/" replace />; // not logged in: back to the public site
   if (user.role === "parent") return <Navigate to={homeFor(user)} replace />;
   const out = () => { logout(); navigate("/"); };
@@ -90,12 +94,12 @@ export default function StudentLayout() {
     <div className="sp">
       <TopBar user={user} />
       <div className="sp-body">
-        <PanelSidebar label="Student" items={ITEMS} explore={EXPLORE} user={user} role={`Student · ${getCategory(user.classSlug)?.en || ""}`} onLogout={out} />
+        <PanelSidebar label={t("Student")} items={ITEMS} explore={EXPLORE} user={user} role={t("Student · {class}", { class: cn(user.classSlug) })} onLogout={out} />
         <div className="sp-main"><Outlet /></div>
       </div>
       <footer className="sp-foot">
-        <span>© 2026 Talim · Demo project</span>
-        <span><Link to="/courses">All courses</Link> · <Link to="/">Main site</Link></span>
+        <span>{t("© 2026 Talim · Demo project")}</span>
+        <span><Link to="/courses">{t("All courses")}</Link> · <Link to="/">{t("Main site")}</Link></span>
       </footer>
     </div>
   );

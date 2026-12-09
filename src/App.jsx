@@ -19,6 +19,7 @@ import BuyCourses from "./pages/parent/BuyCourses.jsx";
 import Payments from "./pages/parent/Payments.jsx";
 import Notices from "./pages/parent/Notices.jsx";
 import Settings from "./pages/parent/Settings.jsx";
+import { useI18n } from "./i18n/index.jsx";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -26,6 +27,11 @@ function ScrollToTop() {
     window.scrollTo(0, 0);
   }, [pathname]);
   return null;
+}
+
+function NotFound() {
+  const { t } = useI18n();
+  return <div className="container page-empty"><h1>{t("Page not found")}</h1></div>;
 }
 
 export default function App() {
@@ -58,7 +64,7 @@ export default function App() {
             <Route path="notices" element={<Notices />} />
             <Route path="settings" element={<Settings />} />
           </Route>
-          <Route path="*" element={<div className="container page-empty"><h1>Page not found</h1></div>} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
         </div>
       </main>
