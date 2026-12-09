@@ -16,10 +16,9 @@ export const site = {
   ],
   stats: "Join 2,00,000+ students from all 64 districts.",
   // credit in the footer bar; set a url to turn the name into a link
-  developer: { name: "Reganto IT Solution", url: "" },
+  developer: { name: "Reganto IT Solution", url: "https://regantoitsolution.com/" },
   legal: [
     { label: "Privacy Policy", to: "/privacy" },
     { label: "Terms & Condition", to: "/terms" },
-    { label: "Refund Policy", to: "/refund" },
   ],
 };

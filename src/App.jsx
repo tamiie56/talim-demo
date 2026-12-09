@@ -51,7 +51,6 @@ export default function App() {
           <Route path="/courses/:id" element={<CourseDetail />} />
           <Route path="/privacy" element={<Legal kind="privacy" />} />
           <Route path="/terms" element={<Legal kind="terms" />} />
-          <Route path="/refund" element={<Legal kind="refund" />} />
           <Route path="/student" element={<StudentLayout />}>
             <Route index element={<Dashboard />} />
             <Route path="courses" element={<MyCourses />} />

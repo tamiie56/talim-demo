@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useI18n } from "../i18n/index.jsx";
 
-const TITLES = { privacy: "Privacy Policy", terms: "Terms & Condition", refund: "Refund Policy" };
+const TITLES = { privacy: "Privacy Policy", terms: "Terms & Condition" };
 
 // Placeholder pages for the footer links. Replace the text with the real policy before launch.
 export default function Legal({ kind }) {

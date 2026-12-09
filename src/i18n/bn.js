@@ -120,7 +120,6 @@ export const bn = {
   "Legal": "আইনি তথ্য",
   "Privacy Policy": "গোপনীয়তা নীতি",
   "Terms & Condition": "শর্তাবলি",
-  "Refund Policy": "রিফান্ড নীতি",
   "© 2026 Reserved by Talim.": "© 2026 তালিম-এর সর্বস্বত্ব সংরক্ষিত।",
   "System Design & Developed By :": "সিস্টেম ডিজাইন ও ডেভেলপমেন্ট :",
   "Reganto IT Solution": "রেগান্তো আইটি সলিউশন",
