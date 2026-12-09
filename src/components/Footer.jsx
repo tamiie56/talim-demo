@@ -21,6 +21,23 @@ export default function Footer() {
           </nav>
         ))}
       </div>
+
+      <div className="footer__bar">
+        <div className="container footer__bar-in">
+          <nav className="footer__legal" aria-label={t("Legal")}>
+            {site.legal.map((l, i) => (
+              <span key={l.to}>{i > 0 && <i aria-hidden="true">/</i>}<Link to={l.to}>{t(l.label)}</Link></span>
+            ))}
+          </nav>
+          <p className="footer__copy">{t("© 2026 Reserved by Talim.")}</p>
+          <p className="footer__dev">
+            {t("System Design & Developed By :")}{" "}
+            {site.developer.url
+              ? <a href={site.developer.url} target="_blank" rel="noreferrer"><strong>{t(site.developer.name)}</strong></a>
+              : <strong>{t(site.developer.name)}</strong>}
+          </p>
+        </div>
+      </div>
     </footer>
   );
 }

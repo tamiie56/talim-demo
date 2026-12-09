@@ -6,6 +6,7 @@ import Footer from "./components/Footer.jsx";
 import Home from "./pages/Home.jsx";
 import Courses from "./pages/Courses.jsx";
 import CourseDetail from "./pages/CourseDetail.jsx";
+import Legal from "./pages/Legal.jsx";
 import StudentLayout from "./pages/student/StudentLayout.jsx";
 import Dashboard from "./pages/student/Dashboard.jsx";
 import MyCourses from "./pages/student/MyCourses.jsx";
@@ -48,6 +49,9 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/courses" element={<Courses />} />
           <Route path="/courses/:id" element={<CourseDetail />} />
+          <Route path="/privacy" element={<Legal kind="privacy" />} />
+          <Route path="/terms" element={<Legal kind="terms" />} />
+          <Route path="/refund" element={<Legal kind="refund" />} />
           <Route path="/student" element={<StudentLayout />}>
             <Route index element={<Dashboard />} />
             <Route path="courses" element={<MyCourses />} />

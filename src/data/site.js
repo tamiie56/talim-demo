@@ -15,4 +15,11 @@ export const site = {
     { value: 4.8, suffix: "/5", label: "Average rating", decimals: 1 },
   ],
   stats: "Join 2,00,000+ students from all 64 districts.",
+  // credit in the footer bar; set a url to turn the name into a link
+  developer: { name: "Reganto IT Solution", url: "" },
+  legal: [
+    { label: "Privacy Policy", to: "/privacy" },
+    { label: "Terms & Condition", to: "/terms" },
+    { label: "Refund Policy", to: "/refund" },
+  ],
 };
