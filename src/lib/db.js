@@ -1,46 +1,75 @@
 import { useSyncExternalStore } from "react";
+import { api } from "./api.js";
 
-// Demo "database" for real accounts, kept in localStorage (same browser only).
-// users, parent<->student links, link requests, purchases, daily goals and notices all live here.
-// When the real API exists, replace the functions in auth.js / links.js / family.js with API calls;
-// the pages only talk to those files, so they do not need to change.
-const KEY = "talim:db";
+// The client's copy of what the server says this user may see (see stateFor() in server/api.js):
+// the user, the people linked to them, link requests, purchases, goals and notices.
+// It refreshes every few seconds, on focus, and after every change, so a parent sees a student's approval soon after it happens.
+const empty = { loaded: false, users: [], links: [], requests: [], purchases: [], goals: {}, notices: [] };
+let cache = empty;
+let sig = "";
+let seq = 0;
+let applied = 0;
 const listeners = new Set();
-const empty = { users: [], links: [], requests: [], purchases: [], goals: {}, notices: [] };
-
-const read = () => {
-  try { return { ...empty, ...JSON.parse(localStorage.getItem(KEY)) }; } catch (e) { return empty; }
-};
-let cache = typeof window !== "undefined" ? read() : empty;
-
-const commit = (next) => {
-  cache = next;
-  try { localStorage.setItem(KEY, JSON.stringify(next)); } catch (e) { /* storage blocked: lasts until refresh */ }
-  listeners.forEach((l) => l());
-};
-const subscribe = (cb) => {
-  listeners.add(cb);
-  const onStorage = (e) => { if (e.key === KEY) { cache = read(); cb(); } }; // another tab changed something
-  window.addEventListener("storage", onStorage);
-  return () => { listeners.delete(cb); window.removeEventListener("storage", onStorage); };
-};
+const emit = () => listeners.forEach((l) => l());
+const subscribe = (cb) => { listeners.add(cb); return () => listeners.delete(cb); };
 
 export const useDb = () => useSyncExternalStore(subscribe, () => cache, () => empty);
 export const getDb = () => cache;
-export const mutate = (fn) => commit(fn(cache));
-export const uid = (p) => `${p}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-// safe profile fields only (never the password hash)
-const EDITABLE = ["name", "classSlug", "school", "phone", "prefs"];
-export const updateUser = (id, patch) => {
-  const safe = Object.fromEntries(Object.entries(patch).filter(([k]) => EDITABLE.includes(k)));
-  mutate((db) => ({ ...db, users: db.users.map((u) => (u.id === id ? { ...u, ...safe } : u)) }));
-};
-export const touchActive = (id) => mutate((db) => ({ ...db, users: db.users.map((u) => (u.id === id ? { ...u, lastActiveAt: new Date().toISOString() } : u)) }));
+try { localStorage.removeItem("talim:db"); } catch (e) { /* old browser-only demo data, not used any more */ }
 
-// pure helper for use inside mutate(): adds a notice for one user.
-// title/body are English keys (translated when shown), vars fill the {placeholders}.
-export const addNotice = (db, userId, n) => ({
-  ...db,
-  notices: [{ id: uid("n"), userId, iso: new Date().toISOString(), read: false, ...n }, ...db.notices],
-});
+// session.js plugs in here (it cannot be imported from this file without a loop)
+let handlers = { authLost: () => {}, me: () => {} };
+export const setHandlers = (h) => { handlers = { ...handlers, ...h }; };
+
+export async function refresh() {
+  const mine = ++seq;
+  const res = await api("/state", { method: "GET" });
+  if (res.status === 401) { handlers.authLost(); return; } // logged out elsewhere or the login expired
+  if (res.error) return; // offline: keep showing the last data
+  if (mine < applied) return; // an older answer arriving late
+  applied = mine;
+  const next = JSON.stringify(res);
+  if (next === sig) return;
+  sig = next;
+  cache = { loaded: true, users: res.users, links: res.links, requests: res.requests, purchases: res.purchases, goals: res.goals, notices: res.notices };
+  handlers.me(res.me);
+  emit();
+}
+
+let timer = null;
+const onFocus = () => { refresh(); };
+export function startSync() {
+  if (timer) return;
+  refresh();
+  timer = setInterval(() => { if (document.visibilityState === "visible") refresh(); }, 5000);
+  window.addEventListener("focus", onFocus);
+}
+export function stopSync() {
+  if (timer) clearInterval(timer);
+  timer = null;
+  window.removeEventListener("focus", onFocus);
+  applied = ++seq; // ignore answers still on their way
+  sig = "";
+  cache = empty;
+  emit();
+}
+
+// send a change, then reload the data. Returns the server's answer ({ ok } or { error }).
+export async function act(path, body) {
+  const res = await api(path, { body });
+  await refresh();
+  return res;
+}
+
+// show a profile edit at once, then save it (a failed save is undone by the refresh)
+export async function saveProfile(id, patch) {
+  cache = { ...cache, users: cache.users.map((u) => (u.id === id ? { ...u, ...patch } : u)) };
+  sig = "";
+  emit();
+  const res = await api("/profile", { method: "PATCH", body: patch });
+  await refresh();
+  return res;
+}
+
+export const touchActive = () => api("/touch"); // lets the parent see "last active"

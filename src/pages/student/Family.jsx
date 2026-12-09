@@ -80,7 +80,7 @@ export default function Family() {
                   {confirm === l.parent.id ? (
                     <>
                       <span className="fm-confirm">{t("Remove this parent?")}</span>
-                      <button className="btn btn--danger sp-btn-sm" onClick={() => { unlink(l.parent.id, user.id, "student"); setConfirm(null); }}>{t("Remove")}</button>
+                      <button className="btn btn--danger sp-btn-sm" onClick={() => { unlink(l.parent.id); setConfirm(null); }}>{t("Remove")}</button>
                       <button className="btn btn--ghost sp-btn-sm" onClick={() => setConfirm(null)}>{t("Cancel")}</button>
                     </>
                   ) : (

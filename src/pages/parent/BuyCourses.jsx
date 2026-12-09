@@ -7,6 +7,7 @@ import { courses } from "../../data/courses.js";
 import { getCategory } from "../../data/categories.js";
 import { useFamily, buyCourse } from "../../lib/family.js";
 import { Avatar } from "./shared.jsx";
+import "../../auth.css";
 import { useI18n } from "../../i18n/index.jsx";
 
 const METHODS = ["bKash", "Nagad", "Card"];
@@ -15,8 +16,17 @@ function Checkout({ child, course, onClose }) {
   const { t, price } = useI18n();
   const [method, setMethod] = useState("bKash");
   const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
   const free = course.price === 0;
-  const pay = () => { buyCourse(child.id, course.id, course.price); setDone(true); };
+  const pay = async () => {
+    if (busy) return;
+    setBusy(true); setErr("");
+    const res = await buyCourse(child.id, course.id, course.price); // real accounts: the server answers { ok } or { error }
+    setBusy(false);
+    if (res?.error) { setErr(res.error); return; }
+    setDone(true);
+  };
   const first = t(child.name).split(" ")[0];
 
   if (done) {
@@ -49,7 +59,8 @@ function Checkout({ child, course, onClose }) {
         </fieldset>
       )}
       <p className="pp-form__note">{t("Demo only: no real payment is taken.")}</p>
-      <button className="btn btn--primary pp-wide" onClick={pay}>{free ? t("Enroll") : t("Pay {amount}", { amount: price(course.price) })}</button>
+      {err && <p className="am__err" role="alert">{t(err)}</p>}
+      <button className="btn btn--primary pp-wide" onClick={pay} disabled={busy}>{free ? t("Enroll") : t("Pay {amount}", { amount: price(course.price) })}</button>
     </Modal>
   );
 }

@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { notices as demoStudentNotices } from "../data/student.js";
 import { useSession, getSession } from "./session.js";
-import { useDb, mutate } from "./db.js";
+import { useDb, act } from "./db.js";
 import { useDemoNotices, markDemoRead } from "./family.js";
 
 // Notices for whoever is logged in (student or parent, demo or real).
@@ -21,7 +21,7 @@ export function markAllRead() {
   const me = getSession();
   if (!me) return;
   if (me.demo) { if (me.role === "parent") markDemoRead(); return; }
-  mutate((db) => ({ ...db, notices: db.notices.map((n) => (n.userId === me.id ? { ...n, read: true } : n)) }));
+  act("/notices/read");
 }
 
 // text of a notice in the current language; names inside {placeholders} stay as typed, course titles get translated

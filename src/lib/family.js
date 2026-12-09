@@ -2,12 +2,12 @@ import { useMemo, useSyncExternalStore } from "react";
 import { baseChildren, parentNotices } from "../data/parent.js";
 import { courses } from "../data/courses.js";
 import { useSession, getSession } from "./session.js";
-import { useDb, mutate, uid, addNotice } from "./db.js";
+import { useDb, act } from "./db.js";
 import { studentView } from "./studentData.js";
 import { unlink } from "./links.js";
 
 // Data for the parent panel.
-//   real parent -> children are the students who approved the link (see links.js); purchases and goals live in db.js
+//   real parent -> children are the students who approved the link (see links.js); purchases and goals come from the server (db.js)
 //   demo parent -> the old localStorage demo below (sample children, "Add child" works without an account)
 // The pages only use useFamily() and the actions at the bottom, so they behave the same for both.
 const KEY = "talim:family";
@@ -83,7 +83,7 @@ export const resetFamily = () => commit(empty); // demo only: back to the starti
 // real parent: unlink from the student; demo parent: hide the sample child
 export const removeChild = (id) => {
   const me = realParent();
-  if (me) unlink(me.id, id, "parent");
+  if (me) unlink(id);
   else commit({ ...cache, removed: [...cache.removed, id] });
 };
 
@@ -93,22 +93,15 @@ export const addChild = ({ name, classSlug, school }) => { // demo parent only (
   return id;
 };
 
+// real parent: the server checks the child is linked and uses the real course price. Returns { ok } or { error } (demo: nothing)
 export const buyCourse = (childId, courseId, price) => {
-  const me = realParent();
-  if (!me) {
-    commit({ ...cache, purchases: [{ id: `p${Date.now()}`, childId, courseId, price, date: new Date().toISOString() }, ...cache.purchases] });
-    return;
-  }
-  mutate((db) => {
-    const course = courses.find((c) => c.id === courseId);
-    if (!course || !db.links.some((l) => l.parentId === me.id && l.studentId === childId)) return db; // only for a linked child
-    const parent = db.users.find((u) => u.id === me.id);
-    const next = { ...db, purchases: [{ id: uid("p"), parentId: me.id, studentId: childId, courseId, price, date: new Date().toISOString() }, ...db.purchases] };
-    return addNotice(next, childId, { title: "A new course is ready", body: "{parent} added {course} to your account.", vars: { parent: parent?.name || "", course: course.title } });
-  });
+  if (realParent()) return act("/purchases", { studentId: childId, courseId });
+  commit({ ...cache, purchases: [{ id: `p${Date.now()}`, childId, courseId, price, date: new Date().toISOString() }, ...cache.purchases] });
+  return undefined;
 };
 
 export const setGoal = (childId, min) => {
-  if (realParent()) mutate((db) => ({ ...db, goals: { ...db.goals, [childId]: min } }));
-  else commit({ ...cache, goals: { ...cache.goals, [childId]: min } });
+  if (realParent()) return act("/goal", { studentId: childId, min });
+  commit({ ...cache, goals: { ...cache.goals, [childId]: min } });
+  return undefined;
 };

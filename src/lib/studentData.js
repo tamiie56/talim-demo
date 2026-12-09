@@ -4,7 +4,7 @@ import { enrolled as demoEnrolled, week as demoWeek, streak as demoStreak, prep 
 import { useSession } from "./session.js";
 import { useDb } from "./db.js";
 
-// Study data for a real student account. A new account starts empty: courses appear when a parent buys one,
+// Study data for a real student account (built from the data the server sent, see db.js). A new account starts empty: courses appear when a parent buys one,
 // and the study numbers fill in once lessons and tests report real progress (not built yet).
 const lastSeven = () => Array.from({ length: 7 }, (_, i) => ({
   day: new Date(Date.now() - (6 - i) * 864e5).toLocaleDateString("en-US", { weekday: "short" }),

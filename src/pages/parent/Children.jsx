@@ -44,20 +44,31 @@ function ChildForm({ child, onClose }) {
 }
 
 // real parent: connect to a student's account with the Student ID (type ID -> check who it is -> send request)
-function LinkChild({ parentId, onClose }) {
+function LinkChild({ onClose }) {
   const { t, cn } = useI18n();
   const [code, setCode] = useState("");
   const [found, setFound] = useState(null);
   const [sent, setSent] = useState(false);
   const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  const find = (e) => {
+  const find = async (e) => {
     e.preventDefault();
-    const res = lookupStudent(parentId, code);
+    if (busy) return;
+    setBusy(true);
+    const res = await lookupStudent(code);
+    setBusy(false);
     if (res.error) { setErr(res.error); return; }
     setErr(""); setFound(res.student);
   };
-  const send = () => { sendLinkRequest(parentId, found.id); setSent(true); };
+  const send = async () => {
+    if (busy) return;
+    setBusy(true);
+    const res = await sendLinkRequest(found.id);
+    setBusy(false);
+    if (res.error) { setErr(res.error); return; }
+    setSent(true);
+  };
 
   if (sent) {
     return (
@@ -79,7 +90,7 @@ function LinkChild({ parentId, onClose }) {
           </label>
           <p className="pp-form__note">{t("Ask your child to open Family in their student panel. Their Student ID is shown there.")}</p>
           {err && <p className="am__err" role="alert">{t(err)}</p>}
-          <button className="btn btn--primary" type="submit" disabled={!code.trim()}>{t("Find student")}</button>
+          <button className="btn btn--primary" type="submit" disabled={!code.trim() || busy}>{t("Find student")}</button>
         </form>
       ) : (
         <div className="pp-form">
@@ -89,8 +100,9 @@ function LinkChild({ parentId, onClose }) {
             <div><strong>{found.name}</strong><small>{cn(found.classSlug)}{found.school ? ` · ${found.school}` : ""}</small></div>
           </div>
           <p className="pp-form__note">{t("Your child must approve the request before you can see their progress.")}</p>
+          {err && <p className="am__err" role="alert">{t(err)}</p>}
           <div className="fm-actions">
-            <button className="btn btn--primary" onClick={send}>{t("Send request")}</button>
+            <button className="btn btn--primary" onClick={send} disabled={busy}>{t("Send request")}</button>
             <button className="btn btn--ghost" onClick={() => setFound(null)}>{t("Back")}</button>
           </div>
         </div>
@@ -162,7 +174,7 @@ export default function Children() {
           </article>
         ))}
       </div>
-      {dialog?.type === "add" && (real ? <LinkChild parentId={user.id} onClose={() => setDialog(null)} /> : <ChildForm onClose={() => setDialog(null)} />)}
+      {dialog?.type === "add" && (real ? <LinkChild onClose={() => setDialog(null)} /> : <ChildForm onClose={() => setDialog(null)} />)}
       {dialog?.type === "edit" && <ChildForm child={dialog.child} onClose={() => setDialog(null)} />}
       {dialog?.type === "remove" && <RemoveChild child={dialog.child} onClose={() => setDialog(null)} />}
     </div>

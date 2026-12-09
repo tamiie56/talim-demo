@@ -532,4 +532,18 @@ export const bn = {
   "Already a teacher here?": "আগে থেকেই এখানে শিক্ষক?",
   "New teacher?": "নতুন শিক্ষক?",
   "Back to Talim": "তালিমে ফিরে যান",
+  // ---------- server messages
+  "Cannot reach the server. Check your connection and try again.": "সার্ভারে যোগাযোগ করা যাচ্ছে না। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।",
+  "Something went wrong. Please try again.": "কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।",
+  "Something went wrong on the server. Please try again.": "সার্ভারে সমস্যা হয়েছে। আবার চেষ্টা করুন।",
+  "Too many attempts. Please wait a few minutes and try again.": "অনেকবার চেষ্টা করা হয়েছে। কয়েক মিনিট অপেক্ষা করে আবার চেষ্টা করুন।",
+  "Please log in again.": "আবার লগইন করুন।",
+  "This request is no longer there.": "এই অনুরোধটি আর নেই।",
+  "This student is not linked to your account.": "এই শিক্ষার্থী আপনার অ্যাকাউন্টে যুক্ত নেই।",
+  "This course was not found.": "এই কোর্সটি পাওয়া যায়নি।",
+  "This course is already in your child's account.": "এই কোর্সটি আপনার সন্তানের অ্যাকাউন্টে আগে থেকেই আছে।",
+  "Pick a goal between 5 and 300 minutes.": "৫ থেকে ৩০০ মিনিটের মধ্যে একটি লক্ষ্য বেছে নিন।",
+  "Not allowed.": "অনুমতি নেই।",
+  "Not found.": "পাওয়া যায়নি।",
+  "That request is too large.": "অনুরোধটি অনেক বড়।",
 };
