@@ -1,5 +1,5 @@
 // Database tables. Created automatically the first time the API runs (see ensureSchema in api.js).
-export const LAST_TABLE = "teacher_courses"; // created last: if it exists, everything before it does too
+export const LAST_TABLE = "lecture_notes"; // created last: if it exists, everything before it does too
 
 export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -78,7 +78,7 @@ export const SCHEMA = [
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS subject text NOT NULL DEFAULT ''`,
   `ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check`,
   `ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('student','parent','teacher'))`,
-  `CREATE TABLE IF NOT EXISTS ${LAST_TABLE} (
+  `CREATE TABLE IF NOT EXISTS teacher_courses (
     seq bigserial,
     id text PRIMARY KEY,
     teacher_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -92,4 +92,50 @@ export const SCHEMA = [
     created_at timestamptz NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS teacher_courses_teacher_idx ON teacher_courses(teacher_id)`,
+  // what a teacher puts inside a course: classes (+ attendance), homework (+ submissions), lecture notes
+  `CREATE TABLE IF NOT EXISTS course_sessions (
+    seq bigserial,
+    id text PRIMARY KEY,
+    course_id text NOT NULL REFERENCES teacher_courses(id) ON DELETE CASCADE,
+    title text NOT NULL,
+    starts_at timestamptz NOT NULL,
+    link text NOT NULL DEFAULT '',
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS course_sessions_course_idx ON course_sessions(course_id)`,
+  `CREATE TABLE IF NOT EXISTS attendance (
+    session_id text NOT NULL REFERENCES course_sessions(id) ON DELETE CASCADE,
+    student_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    status text NOT NULL CHECK (status IN ('present','absent','late')),
+    PRIMARY KEY (session_id, student_id)
+  )`,
+  `CREATE INDEX IF NOT EXISTS attendance_student_idx ON attendance(student_id)`,
+  `CREATE TABLE IF NOT EXISTS homework (
+    seq bigserial,
+    id text PRIMARY KEY,
+    course_id text NOT NULL REFERENCES teacher_courses(id) ON DELETE CASCADE,
+    title text NOT NULL,
+    details text NOT NULL DEFAULT '',
+    due_at timestamptz NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS homework_course_idx ON homework(course_id)`,
+  `CREATE TABLE IF NOT EXISTS homework_submissions (
+    homework_id text NOT NULL REFERENCES homework(id) ON DELETE CASCADE,
+    student_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    note text NOT NULL DEFAULT '',
+    submitted_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (homework_id, student_id)
+  )`,
+  `CREATE INDEX IF NOT EXISTS homework_submissions_student_idx ON homework_submissions(student_id)`,
+  `CREATE TABLE IF NOT EXISTS ${LAST_TABLE} (
+    seq bigserial,
+    id text PRIMARY KEY,
+    course_id text NOT NULL REFERENCES teacher_courses(id) ON DELETE CASCADE,
+    title text NOT NULL,
+    body text NOT NULL DEFAULT '',
+    link text NOT NULL DEFAULT '',
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS lecture_notes_course_idx ON lecture_notes(course_id)`,
 ];

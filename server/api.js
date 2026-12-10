@@ -66,6 +66,12 @@ const userRow = (r) => ({
 const linkRow = (r) => ({ id: r.id, parentId: r.parent_id, studentId: r.student_id, iso: iso(r.created_at) });
 const purchaseRow = (r) => ({ id: r.id, parentId: r.parent_id, studentId: r.student_id, courseId: r.course_id, price: Number(r.price), date: iso(r.created_at) });
 const courseRow = (r) => ({ id: r.id, teacherId: r.teacher_id, category: r.category, title: r.title, description: r.description || "", price: Number(r.price), oldPrice: Number(r.old_price), lessons: Number(r.lessons), hours: Number(r.hours), createdAt: iso(r.created_at) });
+const sessionRow = (r) => ({ id: r.id, courseId: r.course_id, title: r.title, startsAt: iso(r.starts_at), link: r.link || "", createdAt: iso(r.created_at) });
+const homeworkRow = (r) => ({ id: r.id, courseId: r.course_id, title: r.title, details: r.details || "", dueAt: iso(r.due_at), createdAt: iso(r.created_at) });
+const noteRowOf = (r) => ({ id: r.id, courseId: r.course_id, title: r.title, body: r.body || "", link: r.link || "", createdAt: iso(r.created_at) });
+const attendanceRow = (r) => ({ sessionId: r.session_id, studentId: r.student_id, status: r.status });
+const submissionRow = (r) => ({ homeworkId: r.homework_id, studentId: r.student_id, note: r.note || "", submittedAt: iso(r.submitted_at) });
+const EMPTY_CONTENT = { sessions: [], attendance: [], homework: [], submissions: [], notes: [] };
 const noticeRow = (r) => ({ id: r.id, userId: r.user_id, iso: iso(r.created_at), read: r.read, title: r.title, body: r.body, vars: r.vars || undefined });
 
 // what other people may see of a user
@@ -117,6 +123,21 @@ export function createApi({ query }) {
   }
 
   // everything one user is allowed to know, in the shape the client store expects
+  // classes, attendance, homework, submissions and notes of some courses.
+  // studentIds limits attendance and submissions to those students (null = everybody, for the teacher).
+  async function contentFor(courseIds, studentIds, withNotes) {
+    if (!courseIds.length) return EMPTY_CONTENT;
+    const who = studentIds ? [courseIds, studentIds] : [courseIds];
+    const [sessions, homework, notes, attendance, submissions] = await Promise.all([
+      query("SELECT * FROM course_sessions WHERE course_id = ANY($1::text[]) ORDER BY starts_at", [courseIds]),
+      query("SELECT * FROM homework WHERE course_id = ANY($1::text[]) ORDER BY due_at", [courseIds]),
+      withNotes ? query("SELECT * FROM lecture_notes WHERE course_id = ANY($1::text[]) ORDER BY seq DESC", [courseIds]) : [],
+      query(`SELECT a.* FROM attendance a JOIN course_sessions s ON s.id = a.session_id WHERE s.course_id = ANY($1::text[])${studentIds ? " AND a.student_id = ANY($2::text[])" : ""}`, who),
+      query(`SELECT x.* FROM homework_submissions x JOIN homework h ON h.id = x.homework_id WHERE h.course_id = ANY($1::text[])${studentIds ? " AND x.student_id = ANY($2::text[])" : ""}`, who),
+    ]);
+    return { sessions: sessions.map(sessionRow), homework: homework.map(homeworkRow), notes: notes.map(noteRowOf), attendance: attendance.map(attendanceRow), submissions: submissions.map(submissionRow) };
+  }
+
   async function teacherState(me) {
     const courseRows = await query("SELECT * FROM teacher_courses WHERE teacher_id = $1 ORDER BY seq DESC", [me.id]);
     const ids = courseRows.map((c) => c.id);
@@ -133,6 +154,7 @@ export function createApi({ query }) {
       purchases: purchaseRows.map(purchaseRow),
       notices: notices.map(noticeRow),
       myCourses: courseRows.map(courseRow),
+      content: await contentFor(ids, null, true),
     };
   }
 
@@ -155,6 +177,9 @@ export function createApi({ query }) {
       query("SELECT student_id, minutes FROM goals WHERE student_id = ANY($1::text[])", [[me.id, ...kids]]),
       query("SELECT * FROM notices WHERE user_id = $1 ORDER BY seq DESC LIMIT 200", [me.id]),
     ]);
+    // courses made by teachers that these students joined: their classes, attendance and homework (notes are for the students only)
+    const tcIds = [...new Set(purchases.map((p) => p.course_id).filter((id) => id.startsWith("tc_")))];
+    const content = await contentFor(tcIds, me.role === "parent" ? kids : [me.id], me.role === "student");
     return {
       me: selfUser(me),
       users: [selfUser(me), ...others.map(userRow).map(publicUser)],
@@ -163,6 +188,7 @@ export function createApi({ query }) {
       purchases: purchases.map(purchaseRow),
       goals: Object.fromEntries(goals.map((g) => [g.student_id, g.minutes])),
       notices: notices.map(noticeRow),
+      content,
     };
   }
 
@@ -478,6 +504,121 @@ export function createApi({ query }) {
     const students = await query("SELECT DISTINCT student_id FROM purchases WHERE course_id = $1", [course.id]);
     for (const s of students) await notify(s.student_id, { title, body: `${text} (${course.title}, ${user.name})`.replace(/[{}]/g, ""), vars: {} });
     return { ok: true, sent: students.length };
+  });
+
+
+  // ----- inside a course: classes, attendance, homework, lecture notes -----
+  const ownCourse = async (user, id) => {
+    const c = (await query("SELECT * FROM teacher_courses WHERE id = $1 AND teacher_id = $2", [String(id ?? ""), user.id]))[0];
+    if (!c) fail(404, "This course was not found.");
+    return c;
+  };
+  const textIn = (v, min, max, msg) => { const x = String(v ?? "").trim(); if (x.length < min || x.length > max) fail(400, msg); return x; };
+  const linkIn = (v) => {
+    const x = String(v ?? "").trim();
+    if (!x) return "";
+    if (x.length > 500 || !/^https?:\/\/[^\s]+$/i.test(x)) fail(400, "Enter a link that starts with http:// or https://.");
+    return x;
+  };
+  const dateIn = (v, msg) => {
+    const d = new Date(String(v ?? ""));
+    const t = d.getTime();
+    if (Number.isNaN(t) || Math.abs(t - Date.now()) > 3 * 365 * 864e5) fail(400, msg);
+    return d.toISOString();
+  };
+  const notifyBuyers = async (course, n) => {
+    const rows = await query("SELECT DISTINCT student_id FROM purchases WHERE course_id = $1", [course.id]);
+    for (const r of rows) await notify(r.student_id, { ...n, vars: { ...n.vars, course: course.title, courseId: course.id } });
+  };
+  const limitOf = async (table, courseId, max) => {
+    if ((await query(`SELECT count(*)::int AS n FROM ${table} WHERE course_id = $1`, [courseId]))[0].n >= max) fail(400, "This course has reached its limit. Delete an old item first.");
+  };
+  const ownedBy = (table) => `SELECT t.id FROM ${table} t JOIN teacher_courses c ON c.id = t.course_id WHERE t.id = $1 AND c.teacher_id = $2`;
+
+  route("POST", "/teacher/sessions", { role: "teacher" }, async ({ user, body }) => {
+    const course = await ownCourse(user, body.courseId);
+    const title = textIn(body.title, 3, 100, "Class title must be 3 to 100 characters.");
+    const startsAt = dateIn(body.startsAt, "Pick the date and time of the class.");
+    const link = linkIn(body.link);
+    await limitOf("course_sessions", course.id, 300);
+    await query("INSERT INTO course_sessions (id, course_id, title, starts_at, link) VALUES ($1,$2,$3,$4,$5)", [newId("cs"), course.id, title, startsAt, link]);
+    await notifyBuyers(course, { title: "New class scheduled", body: "{title} in {course}.", vars: { title } });
+    return { ok: true };
+  });
+  route("POST", "/teacher/sessions/delete", { role: "teacher" }, async ({ user, body }) => {
+    const id = String(body.id ?? "");
+    if (!(await query(ownedBy("course_sessions"), [id, user.id])).length) fail(404, "Not found.");
+    await query("DELETE FROM course_sessions WHERE id = $1", [id]);
+    return { ok: true };
+  });
+
+  // marks: [{ studentId, status }] with status present | late | absent | none (none clears the mark)
+  route("POST", "/teacher/attendance", { role: "teacher" }, async ({ user, body }) => {
+    const id = String(body.sessionId ?? "");
+    const session = (await query("SELECT s.* FROM course_sessions s JOIN teacher_courses c ON c.id = s.course_id WHERE s.id = $1 AND c.teacher_id = $2", [id, user.id]))[0];
+    if (!session) fail(404, "Not found.");
+    const marks = Array.isArray(body.marks) ? body.marks.slice(0, 500) : [];
+    const buyers = new Set((await query("SELECT DISTINCT student_id FROM purchases WHERE course_id = $1", [session.course_id])).map((r) => r.student_id));
+    const set = marks.filter((m) => m && buyers.has(m.studentId) && ["present", "late", "absent"].includes(m.status));
+    const clear = marks.filter((m) => m && buyers.has(m.studentId) && m.status === "none");
+    if (set.length) {
+      await query(
+        `INSERT INTO attendance (session_id, student_id, status) SELECT $1, * FROM unnest($2::text[], $3::text[])
+         ON CONFLICT (session_id, student_id) DO UPDATE SET status = EXCLUDED.status`,
+        [id, set.map((m) => m.studentId), set.map((m) => m.status)],
+      );
+    }
+    if (clear.length) await query("DELETE FROM attendance WHERE session_id = $1 AND student_id = ANY($2::text[])", [id, clear.map((m) => m.studentId)]);
+    return { ok: true };
+  });
+
+  route("POST", "/teacher/homework", { role: "teacher" }, async ({ user, body }) => {
+    const course = await ownCourse(user, body.courseId);
+    const title = textIn(body.title, 3, 100, "Homework title must be 3 to 100 characters.");
+    const details = String(body.details ?? "").trim().slice(0, 2000);
+    const dueAt = dateIn(body.dueAt, "Pick the last date for this homework.");
+    await limitOf("homework", course.id, 300);
+    await query("INSERT INTO homework (id, course_id, title, details, due_at) VALUES ($1,$2,$3,$4,$5)", [newId("hw"), course.id, title, details, dueAt]);
+    await notifyBuyers(course, { title: "New homework", body: "{title} in {course}.", vars: { title } });
+    return { ok: true };
+  });
+  route("POST", "/teacher/homework/delete", { role: "teacher" }, async ({ user, body }) => {
+    const id = String(body.id ?? "");
+    if (!(await query(ownedBy("homework"), [id, user.id])).length) fail(404, "Not found.");
+    await query("DELETE FROM homework WHERE id = $1", [id]);
+    return { ok: true };
+  });
+
+  route("POST", "/teacher/notes", { role: "teacher" }, async ({ user, body }) => {
+    const course = await ownCourse(user, body.courseId);
+    const title = textIn(body.title, 3, 100, "Note title must be 3 to 100 characters.");
+    const text = String(body.body ?? "").trim().slice(0, 5000);
+    const link = linkIn(body.link);
+    if (!text && !link) fail(400, "Write the note or add a link to it.");
+    await limitOf("lecture_notes", course.id, 300);
+    await query("INSERT INTO lecture_notes (id, course_id, title, body, link) VALUES ($1,$2,$3,$4,$5)", [newId("ln"), course.id, title, text, link]);
+    await notifyBuyers(course, { title: "New lecture note", body: "{title} in {course}.", vars: { title } });
+    return { ok: true };
+  });
+  route("POST", "/teacher/notes/delete", { role: "teacher" }, async ({ user, body }) => {
+    const id = String(body.id ?? "");
+    if (!(await query(ownedBy("lecture_notes"), [id, user.id])).length) fail(404, "Not found.");
+    await query("DELETE FROM lecture_notes WHERE id = $1", [id]);
+    return { ok: true };
+  });
+
+  // a student hands in (or updates) a homework of a course they joined
+  route("POST", "/student/homework/submit", { role: "student" }, async ({ user, body }) => {
+    const hwId = String(body.homeworkId ?? "");
+    const ok = await query("SELECT 1 FROM homework h JOIN purchases p ON p.course_id = h.course_id AND p.student_id = $2 WHERE h.id = $1", [hwId, user.id]);
+    if (!ok.length) fail(403, "You can only hand in homework of a course you joined.");
+    const note = String(body.note ?? "").trim().slice(0, 1000);
+    await query(
+      `INSERT INTO homework_submissions (homework_id, student_id, note) VALUES ($1,$2,$3)
+       ON CONFLICT (homework_id, student_id) DO UPDATE SET note = EXCLUDED.note, submitted_at = now()`,
+      [hwId, user.id, note],
+    );
+    return { ok: true };
   });
 
   route("POST", "/notices/read", async ({ user, body }) => {

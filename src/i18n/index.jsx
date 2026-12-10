@@ -46,6 +46,7 @@ export function LangProvider({ children }) {
       digitize: (s) => (isBn ? digitize(s) : String(s)),
       price: (p) => (p === 0 ? t("Free") : `৳${num(p)}`),
       dur: (m) => t("{h}h {m}m", { h: Math.floor(m / 60), m: m % 60 }),
+      datetime: (iso) => new Date(iso).toLocaleString(isBn ? "bn-BD" : "en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }),
       date: (iso) => new Date(iso).toLocaleDateString(isBn ? "bn-BD" : "en-GB", { day: "numeric", month: "short", year: "numeric" }),
       // class / category name and range, by slug (looked up lazily to avoid an import cycle)
       cn: (slug) => { const c = lookup(slug); return c ? (isBn ? c.bn : c.en) : ""; },

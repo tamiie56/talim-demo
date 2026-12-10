@@ -95,6 +95,7 @@ export default function Courses() {
                 <div><strong>{`৳${num(c.revenue)}`}</strong><small>{t("Sales")}</small></div>
               </div>
               <div className="pp-row__act">
+                <Link to={`/teacher/courses/${c.id}`} className="btn btn--primary sp-btn-sm">{t("Open")}</Link>
                 <button className="btn btn--ghost sp-btn-sm" onClick={() => setForm(c)}><Icon name="edit" size={15} /> {t("Edit")}</button>
                 <button className="btn btn--ghost sp-btn-sm" onClick={() => setDel(c)}><Icon name="trash" size={15} /> {t("Delete")}</button>
               </div>

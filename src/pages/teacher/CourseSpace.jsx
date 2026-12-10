@@ -1,0 +1,317 @@
+import { useState } from "react";
+import { Link, Navigate, useParams } from "react-router-dom";
+import Icon from "../../components/Icon.jsx";
+import Modal from "../parent/Modal.jsx";
+import { Avatar } from "../parent/shared.jsx";
+import { useTeacher } from "../../lib/teacher.js";
+import { useContent, upcoming, past, attendanceStats, homeworkState, addSession, deleteSession, saveAttendance, addHomework, deleteHomework, addNote, deleteNote, toIso } from "../../lib/courseContent.js";
+import { useI18n } from "../../i18n/index.jsx";
+
+const TABS = [["classes", "Classes"], ["homework", "Homework"], ["notes", "Lecture notes"], ["students", "Students"]];
+
+// small form helper: runs an async action, shows the server's error, clears the form on success
+function useSubmit(action, reset) {
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const run = async (e) => {
+    e.preventDefault();
+    setBusy(true); setErr("");
+    const res = await action();
+    setBusy(false);
+    if (res.error) setErr(res.error); else reset();
+  };
+  return { err, busy, run };
+}
+
+function ConfirmButton({ label, onConfirm }) {
+  const { t } = useI18n();
+  const [ask, setAsk] = useState(false);
+  if (!ask) return <button className="btn btn--ghost sp-btn-sm" onClick={() => setAsk(true)}><Icon name="trash" size={15} /> {label}</button>;
+  return (
+    <span className="tp-confirm">
+      <button className="btn btn--primary sp-btn-sm" onClick={() => { setAsk(false); onConfirm(); }}>{t("Yes, delete")}</button>
+      <button className="btn btn--ghost sp-btn-sm" onClick={() => setAsk(false)}>{t("Cancel")}</button>
+    </span>
+  );
+}
+
+/* ---------------- attendance ---------------- */
+const STATUS = [["present", "Present"], ["late", "Late"], ["absent", "Absent"]];
+
+function AttendanceModal({ session, students, marks, onClose }) {
+  const { t } = useI18n();
+  const [pick, setPick] = useState(() => Object.fromEntries(students.map((s) => [s.user.id, marks.find((m) => m.studentId === s.user.id)?.status || "present"])));
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const all = (status) => setPick(Object.fromEntries(students.map((s) => [s.user.id, status])));
+  const save = async () => {
+    setBusy(true); setErr("");
+    const res = await saveAttendance(session.id, students.map((s) => ({ studentId: s.user.id, status: pick[s.user.id] })));
+    setBusy(false);
+    if (res.error) setErr(res.error); else onClose();
+  };
+  return (
+    <Modal title={t("Attendance: {title}", { title: session.title })} onClose={onClose}>
+      {students.length === 0 ? <p className="pp-form__note">{t("No student has joined this course yet.")}</p> : (
+        <>
+          <div className="tp-markall"><button className="btn btn--ghost sp-btn-sm" onClick={() => all("present")}>{t("Mark all present")}</button></div>
+          <ul className="tp-att">
+            {students.map((s) => (
+              <li key={s.user.id}>
+                <span><Avatar name={t(s.user.name)} size={32} /> {t(s.user.name)}</span>
+                <div className="tp-mark" role="group" aria-label={t(s.user.name)}>
+                  {STATUS.map(([k, label]) => <button key={k} type="button" className={`${k} ${pick[s.user.id] === k ? "is-on" : ""}`} onClick={() => setPick((p) => ({ ...p, [s.user.id]: k }))}>{t(label)}</button>)}
+                </div>
+              </li>
+            ))}
+          </ul>
+          {err && <p className="am__err" role="alert">{t(err)}</p>}
+          <button className="btn btn--primary pp-wide" onClick={save} disabled={busy}>{t("Save attendance")}</button>
+        </>
+      )}
+    </Modal>
+  );
+}
+
+/* ---------------- classes ---------------- */
+function ClassesTab({ course, students }) {
+  const { t, datetime, num } = useI18n();
+  const content = useContent();
+  const sessions = content.sessions.filter((s) => s.courseId === course.id);
+  const [f, setF] = useState({ title: "", startsAt: "", link: "" });
+  const [open, setOpen] = useState(null); // class whose attendance is being taken
+  const { err, busy, run } = useSubmit(() => addSession({ courseId: course.id, title: f.title, startsAt: toIso(f.startsAt), link: f.link }), () => setF({ title: "", startsAt: "", link: "" }));
+  const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
+  const taken = (s) => content.attendance.filter((a) => a.sessionId === s.id);
+  const row = (s) => {
+    const marks = taken(s);
+    const here = marks.filter((m) => m.status !== "absent").length;
+    return (
+      <li key={s.id} className="tp-item">
+        <div className="tp-item__main">
+          <strong>{s.title}</strong>
+          <small>{datetime(s.startsAt)}{s.link && <> · <a href={s.link} target="_blank" rel="noopener noreferrer">{t("Class link")}</a></>}</small>
+          {marks.length > 0 && <small>{t("{here} of {n} students attended", { here: num(here), n: num(marks.length) })}</small>}
+        </div>
+        <div className="pp-row__act">
+          <button className="btn btn--ghost sp-btn-sm" onClick={() => setOpen(s)}><Icon name="check" size={15} /> {marks.length ? t("Edit attendance") : t("Take attendance")}</button>
+          <ConfirmButton label={t("Delete")} onConfirm={() => deleteSession(s.id)} />
+        </div>
+      </li>
+    );
+  };
+  const up = upcoming(sessions);
+  const old = past(sessions);
+
+  return (
+    <>
+      <section className="sp-card">
+        <h3>{t("Schedule a class")}</h3>
+        <form className="pp-form tp-form" onSubmit={run} noValidate>
+          <div className="tp-two">
+            <label>{t("Class title")}<input value={f.title} onChange={set("title")} maxLength={100} placeholder={t("e.g. Chapter 1: Motion")} /></label>
+            <label>{t("Date and time")}<input type="datetime-local" value={f.startsAt} onChange={set("startsAt")} /></label>
+          </div>
+          <label>{t("Class link")} <small>{t("Optional. Meet, Zoom or any link students can open.")}</small><input type="url" value={f.link} onChange={set("link")} placeholder="https://" /></label>
+          {err && <p className="am__err" role="alert">{t(err)}</p>}
+          <div className="pp-form__row"><button className="btn btn--primary" type="submit" disabled={busy}>{t("Schedule class")}</button></div>
+        </form>
+      </section>
+
+      <section className="sp-card tp-soon">
+        <span className="sp-ico"><Icon name="play" size={20} /></span>
+        <div><strong>{t("Recorded video lessons")}</strong><small>{t("Video lessons are coming soon. For now, schedule live classes and share the class link.")}</small></div>
+        <span className="tp-pill">{t("Coming soon")}</span>
+      </section>
+
+      <section className="sp-card">
+        <h3>{t("Upcoming classes")}</h3>
+        {up.length === 0 ? <p className="pp-empty">{t("No upcoming class.")}</p> : <ul className="tp-items">{up.map(row)}</ul>}
+      </section>
+      {old.length > 0 && (
+        <section className="sp-card">
+          <h3>{t("Past classes")}</h3>
+          <ul className="tp-items">{old.map(row)}</ul>
+        </section>
+      )}
+      {open && <AttendanceModal session={open} students={students} marks={taken(open)} onClose={() => setOpen(null)} />}
+    </>
+  );
+}
+
+/* ---------------- homework ---------------- */
+function HomeworkTab({ course, students }) {
+  const { t, datetime, num } = useI18n();
+  const content = useContent();
+  const list = content.homework.filter((h) => h.courseId === course.id).sort((a, b) => new Date(b.dueAt) - new Date(a.dueAt));
+  const [f, setF] = useState({ title: "", details: "", dueAt: "" });
+  const [openId, setOpenId] = useState(null);
+  const { err, busy, run } = useSubmit(() => addHomework({ courseId: course.id, title: f.title, details: f.details, dueAt: toIso(f.dueAt) }), () => setF({ title: "", details: "", dueAt: "" }));
+  const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
+
+  return (
+    <>
+      <section className="sp-card">
+        <h3>{t("Give homework")}</h3>
+        <form className="pp-form tp-form" onSubmit={run} noValidate>
+          <div className="tp-two">
+            <label>{t("Homework title")}<input value={f.title} onChange={set("title")} maxLength={100} placeholder={t("e.g. Chapter 1 problems")} /></label>
+            <label>{t("Last date")}<input type="datetime-local" value={f.dueAt} onChange={set("dueAt")} /></label>
+          </div>
+          <label>{t("Details")}<textarea rows={3} value={f.details} onChange={set("details")} maxLength={2000} placeholder={t("What should students do?")} /></label>
+          {err && <p className="am__err" role="alert">{t(err)}</p>}
+          <div className="pp-form__row"><button className="btn btn--primary" type="submit" disabled={busy}>{t("Give homework")}</button></div>
+        </form>
+      </section>
+
+      <section className="sp-card">
+        <h3>{t("Homework")}</h3>
+        {list.length === 0 ? <p className="pp-empty">{t("No homework yet.")}</p> : (
+          <ul className="tp-items">
+            {list.map((h) => {
+              const subs = content.submissions.filter((x) => x.homeworkId === h.id);
+              const doneIds = new Set(subs.map((x) => x.studentId));
+              return (
+                <li key={h.id} className="tp-item tp-item--col">
+                  <div className="tp-item__row">
+                    <div className="tp-item__main">
+                      <strong>{h.title}</strong>
+                      <small>{t("Last date: {when}", { when: datetime(h.dueAt) })} · {t("{done} of {n} handed in", { done: num(subs.length), n: num(students.length) })}</small>
+                      {h.details && <p className="tp-details">{h.details}</p>}
+                    </div>
+                    <div className="pp-row__act">
+                      <button className="btn btn--ghost sp-btn-sm" onClick={() => setOpenId(openId === h.id ? null : h.id)}>{openId === h.id ? t("Hide") : t("See hand-ins")}</button>
+                      <ConfirmButton label={t("Delete")} onConfirm={() => deleteHomework(h.id)} />
+                    </div>
+                  </div>
+                  {openId === h.id && (
+                    <ul className="tp-subs">
+                      {students.length === 0 && <li><small>{t("No student has joined this course yet.")}</small></li>}
+                      {students.map((s) => {
+                        const sub = subs.find((x) => x.studentId === s.user.id);
+                        return (
+                          <li key={s.user.id}>
+                            <span>{t(s.user.name)}</span>
+                            {sub ? <span className="tp-pill is-green">{t("Handed in")} · {datetime(sub.submittedAt)}</span> : <span className={`tp-pill ${doneIds.has(s.user.id) ? "" : "is-amber"}`}>{t("Not yet")}</span>}
+                            {sub?.note && <p className="tp-details">{sub.note}</p>}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+    </>
+  );
+}
+
+/* ---------------- lecture notes ---------------- */
+function NotesTab({ course }) {
+  const { t, datetime } = useI18n();
+  const content = useContent();
+  const list = content.notes.filter((n) => n.courseId === course.id);
+  const [f, setF] = useState({ title: "", body: "", link: "" });
+  const { err, busy, run } = useSubmit(() => addNote({ courseId: course.id, ...f }), () => setF({ title: "", body: "", link: "" }));
+  const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
+
+  return (
+    <>
+      <section className="sp-card">
+        <h3>{t("Add a lecture note")}</h3>
+        <form className="pp-form tp-form" onSubmit={run} noValidate>
+          <label>{t("Title")}<input value={f.title} onChange={set("title")} maxLength={100} placeholder={t("e.g. Chapter 1 summary")} /></label>
+          <label>{t("Note")}<textarea rows={4} value={f.body} onChange={set("body")} maxLength={5000} placeholder={t("Write the note here, or add a link below.")} /></label>
+          <label>{t("Link to a file")} <small>{t("Optional. A PDF or document on Google Drive or any website.")}</small><input type="url" value={f.link} onChange={set("link")} placeholder="https://" /></label>
+          {err && <p className="am__err" role="alert">{t(err)}</p>}
+          <div className="pp-form__row"><button className="btn btn--primary" type="submit" disabled={busy}>{t("Add note")}</button></div>
+        </form>
+      </section>
+
+      <section className="sp-card">
+        <h3>{t("Lecture notes")}</h3>
+        {list.length === 0 ? <p className="pp-empty">{t("No note yet.")}</p> : (
+          <ul className="tp-items">
+            {list.map((n) => (
+              <li key={n.id} className="tp-item">
+                <div className="tp-item__main">
+                  <strong>{n.title}</strong>
+                  <small>{datetime(n.createdAt)}{n.link && <> · <a href={n.link} target="_blank" rel="noopener noreferrer">{t("Open file")}</a></>}</small>
+                  {n.body && <p className="tp-details">{n.body}</p>}
+                </div>
+                <div className="pp-row__act"><ConfirmButton label={t("Delete")} onConfirm={() => deleteNote(n.id)} /></div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  );
+}
+
+/* ---------------- students ---------------- */
+function StudentsTab({ course, students }) {
+  const { t, num, cn } = useI18n();
+  const content = useContent();
+  const hws = content.homework.filter((h) => h.courseId === course.id);
+  const sessionIds = new Set(content.sessions.filter((s) => s.courseId === course.id).map((s) => s.id));
+
+  return (
+    <section className="sp-card">
+      <h3>{t("Students in this course")}</h3>
+      {students.length === 0 ? <p className="pp-empty">{t("No student has joined this course yet.")}</p> : (
+        <ul className="tp-items">
+          {students.map((s) => {
+            const st = attendanceStats(content.attendance.filter((a) => a.studentId === s.user.id && sessionIds.has(a.sessionId)));
+            const done = hws.filter((h) => content.submissions.some((x) => x.homeworkId === h.id && x.studentId === s.user.id)).length;
+            return (
+              <li key={s.user.id} className="tp-item">
+                <div className="tp-item__main tp-who"><Avatar name={t(s.user.name)} size={38} /><span><strong>{t(s.user.name)}</strong><small>{s.user.classSlug ? cn(s.user.classSlug) : ""}{s.user.school ? ` · ${s.user.school}` : ""}</small></span></div>
+                <div className="tp-nums">
+                  <div><strong>{st.total ? `${num(st.pct)}%` : "–"}</strong><small>{t("Attendance")}</small></div>
+                  <div><strong>{num(done)}/{num(hws.length)}</strong><small>{t("Homework")}</small></div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+export default function CourseSpace() {
+  const { id } = useParams();
+  const { t, num, price, cn } = useI18n();
+  const { courses, students: all, loaded } = useTeacher();
+  const [tab, setTab] = useState("classes");
+  const course = courses.find((c) => c.id === id);
+  if (!course) return loaded ? <Navigate to="/teacher/courses" replace /> : null;
+  const students = all.filter((s) => s.courses.some((c) => c.id === course.id));
+
+  return (
+    <div className="sp-page pp-page">
+      <Link to="/teacher/courses" className="pp-back">← {t("My courses")}</Link>
+      <header className="sp-sec tp-head">
+        <div>
+          <h1>{t(course.title)}</h1>
+          <p className="tp-course__meta">{cn(course.category)} · {t("{n} students", { n: num(students.length) })} · {price(course.price)}</p>
+        </div>
+      </header>
+
+      <div className="pp-seg tp-tabs" role="tablist">
+        {TABS.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "is-on" : ""} onClick={() => setTab(k)}>{t(label)}</button>)}
+      </div>
+
+      <div className="tp-stack">
+        {tab === "classes" && <ClassesTab course={course} students={students} />}
+        {tab === "homework" && <HomeworkTab course={course} students={students} />}
+        {tab === "notes" && <NotesTab course={course} />}
+        {tab === "students" && <StudentsTab course={course} students={students} />}
+      </div>
+    </div>
+  );
+}

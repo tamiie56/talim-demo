@@ -2,6 +2,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import Icon from "../../components/Icon.jsx";
 import { useFamily, setGoal } from "../../lib/family.js";
 import { Avatar, weekTotal, activeDays } from "./shared.jsx";
+import ChildClasses from "./ChildClasses.jsx";
 import { useI18n } from "../../i18n/index.jsx";
 
 const GOALS = [15, 30, 45, 60];
@@ -88,6 +89,8 @@ export default function ChildReport() {
           </ul>
         )}
       </section>
+
+      <ChildClasses child={c} />
 
       <div className="pp-two">
         <section className="sp-card">

@@ -25,3 +25,12 @@ Sign-up, login, parent <-> student links, purchases and notices are handled by a
 
 ### Teacher panel
 Teachers sign up at `/teacher/signup` (name, email or phone, subject, password) and log in at `/teacher/login`. The panel (`/teacher`) has: dashboard, **My courses** (add / edit / delete; courses show on the public course list and parents can buy them), **Students** (who joined), **Announcements** (a notice to everyone who joined a course), **Earnings** (sales of their courses) and Notices / Settings. Teacher data lives in the `users` and `teacher_courses` tables; an existing database is upgraded automatically on the first request.
+
+### Inside a teacher's course
+Open a course in the teacher panel (**My courses → Open**) to manage:
+- **Classes:** schedule live classes (date, time, optional Meet/Zoom link) and take **attendance** (present / late / absent). Recorded video lessons are marked "Coming soon".
+- **Homework:** set a last date; students hand in with a note, the teacher sees who has and has not.
+- **Lecture notes:** text and/or a link to a PDF or document (files are linked, not uploaded).
+- **Students:** attendance % and homework count per student.
+
+Students open it from **My courses → Classes and homework** (join link, homework hand-in, notes, own attendance). Parents see each child's attendance, homework and next class on the child's report. Students get a notice when a class, homework or note is added. These features are for courses made by teachers on Talim; built-in demo courses have no teacher.

@@ -40,3 +40,59 @@
   .tp-mini > div > small { grid-column: 1 / -1; }
   .tp-side { text-align: left; }
 }
+
+/* ---- inside a course: tabs, items, attendance, pills ---- */
+.tp-head { align-items: flex-start; }
+.tp-head h1 { font-size: 26px; }
+.tp-tabs { margin: 4px 0 16px; max-width: 100%; overflow-x: auto; }
+.tp-tabs button { white-space: nowrap; }
+.tp-count { margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: var(--red); color: #fff; font-size: 11.5px; font-style: normal; font-weight: 700; }
+.tp-stack { display: grid; gap: 16px; }
+.tp-stack > .sp-card, .tp-stack > .sp-tiles { margin: 0; }
+.tp-stack h3 { margin-bottom: 10px; }
+.tp-items { list-style: none; margin: 0; padding: 0; }
+.tp-item { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.tp-item:last-child { border-bottom: 0; }
+.tp-item--col { flex-direction: column; align-items: stretch; gap: 10px; }
+.tp-item__row { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.tp-item__main { display: grid; gap: 2px; min-width: 0; }
+.tp-item__main small, .tp-handed small { font-size: 12.5px; color: var(--ink-soft); }
+.tp-item__main a, .tp-subs a { color: var(--red); font-weight: 600; }
+.tp-details { margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.tp-handed { display: grid; justify-items: start; gap: 4px; padding: 10px 12px; border-radius: 10px; background: var(--surface); }
+.tp-who { display: flex; align-items: center; gap: 12px; }
+.tp-who > span { display: grid; }
+.tp-nums { display: flex; gap: 22px; }
+.tp-nums--left { justify-content: flex-start; }
+.tp-nums strong { display: block; font-family: var(--font-display); font-size: 17px; }
+.tp-nums small { font-size: 12px; color: var(--ink-soft); }
+.tp-confirm { display: inline-flex; gap: 6px; }
+.tp-pill { display: inline-block; flex: none; padding: 3px 11px; border-radius: 99px; background: var(--surface); font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+.tp-pill.is-green { background: #e5f6ec; color: #1b7a43; }
+.tp-pill.is-amber { background: #fff3dc; color: #9a6200; }
+.tp-pill.is-red { background: var(--red-50); color: var(--red-dark); }
+.tp-soon { display: flex; align-items: center; gap: 14px; opacity: .92; }
+.tp-soon > div { flex: 1; display: grid; gap: 2px; }
+.tp-soon small { font-size: 13px; color: var(--ink-soft); }
+.tp-subs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tp-subs li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 8px 12px; border-radius: 10px; background: var(--surface); font-size: 14px; }
+.tp-subs .tp-details { flex-basis: 100%; margin: 0; }
+
+/* attendance dialog */
+.tp-markall { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.tp-att { list-style: none; margin: 0 0 14px; padding: 0; max-height: min(52vh, 420px); overflow-y: auto; }
+.tp-att li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.tp-att li > span { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 500; }
+.tp-mark { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.tp-mark button { padding: 6px 11px; border: 0; border-right: 1px solid var(--line); background: #fff; font: inherit; font-size: 13px; color: var(--ink-soft); cursor: pointer; }
+.tp-mark button:last-child { border-right: 0; }
+.tp-mark button.is-on.present { background: #e5f6ec; color: #1b7a43; font-weight: 600; }
+.tp-mark button.is-on.late { background: #fff3dc; color: #9a6200; font-weight: 600; }
+.tp-mark button.is-on.absent { background: var(--red-50); color: var(--red-dark); font-weight: 600; }
+
+@media (max-width: 700px) {
+  .tp-item { flex-direction: column; align-items: flex-start; }
+  .tp-item .pp-row__act { justify-content: flex-start; }
+  .tp-att li { flex-direction: column; align-items: flex-start; }
+  .tp-soon { flex-wrap: wrap; }
+}

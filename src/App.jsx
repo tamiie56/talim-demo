@@ -10,6 +10,7 @@ import Legal from "./pages/Legal.jsx";
 import StudentLayout from "./pages/student/StudentLayout.jsx";
 import Dashboard from "./pages/student/Dashboard.jsx";
 import MyCourses from "./pages/student/MyCourses.jsx";
+import StudentCourseSpace from "./pages/student/CourseSpace.jsx";
 import Report from "./pages/student/Report.jsx";
 import Family from "./pages/student/Family.jsx";
 import StudentNotices from "./pages/student/Notices.jsx";
@@ -17,6 +18,7 @@ import TeacherAuth from "./pages/teacher/TeacherAuth.jsx";
 import TeacherLayout from "./pages/teacher/TeacherLayout.jsx";
 import TeacherOverview from "./pages/teacher/Overview.jsx";
 import TeacherCourses from "./pages/teacher/Courses.jsx";
+import TeacherCourseSpace from "./pages/teacher/CourseSpace.jsx";
 import TeacherStudents from "./pages/teacher/Students.jsx";
 import TeacherAnnounce from "./pages/teacher/Announce.jsx";
 import TeacherEarnings from "./pages/teacher/Earnings.jsx";
@@ -70,6 +72,7 @@ export default function App() {
           <Route path="/student" element={<StudentLayout />}>
             <Route index element={<Dashboard />} />
             <Route path="courses" element={<MyCourses />} />
+            <Route path="courses/:id" element={<StudentCourseSpace />} />
             <Route path="report" element={<Report />} />
             <Route path="family" element={<Family />} />
             <Route path="notices" element={<StudentNotices />} />
@@ -79,6 +82,7 @@ export default function App() {
           <Route path="/teacher" element={<TeacherLayout />}>
             <Route index element={<TeacherOverview />} />
             <Route path="courses" element={<TeacherCourses />} />
+            <Route path="courses/:id" element={<TeacherCourseSpace />} />
             <Route path="students" element={<TeacherStudents />} />
             <Route path="announce" element={<TeacherAnnounce />} />
             <Route path="earnings" element={<TeacherEarnings />} />

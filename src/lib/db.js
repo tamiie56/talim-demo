@@ -4,7 +4,7 @@ import { api } from "./api.js";
 // The client's copy of what the server says this user may see (see stateFor() in server/api.js):
 // the user, the people linked to them, link requests, purchases, goals and notices.
 // It refreshes every few seconds, on focus, and after every change, so a parent sees a student's approval soon after it happens.
-const empty = { loaded: false, users: [], links: [], requests: [], purchases: [], goals: {}, notices: [], myCourses: [] };
+const empty = { loaded: false, users: [], links: [], requests: [], purchases: [], goals: {}, notices: [], myCourses: [], content: { sessions: [], attendance: [], homework: [], submissions: [], notes: [] } };
 let cache = empty;
 let sig = "";
 let seq = 0;
@@ -32,7 +32,7 @@ export async function refresh() {
   const next = JSON.stringify(res);
   if (next === sig) return;
   sig = next;
-  cache = { loaded: true, users: res.users, links: res.links, requests: res.requests, purchases: res.purchases, goals: res.goals, notices: res.notices, myCourses: res.myCourses || [] };
+  cache = { loaded: true, users: res.users, links: res.links, requests: res.requests, purchases: res.purchases, goals: res.goals, notices: res.notices, myCourses: res.myCourses || [], content: res.content || empty.content };
   handlers.me(res.me);
   emit();
 }

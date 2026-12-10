@@ -22,7 +22,7 @@ export default function MyCourses() {
                 <p className="sp-course__sub">{t("{teacher} · {n} lessons", { teacher: t(course.teacher), n: course.lessons })}</p>
                 <p className="sp-course__sub">{t("Last: {where}", { where: t(last) })}</p>
                 <div className="sp-bar"><i style={{ width: `${progress}%` }} /></div>
-                <div className="sp-course__foot"><span>{t("{n}% complete", { n: progress })}</span><Link to={`/courses/${course.id}`} className="btn btn--primary sp-btn-sm">{t("Continue")}</Link></div>
+                <div className="sp-course__foot"><span>{t("{n}% complete", { n: progress })}</span>{String(course.id).startsWith("tc_") ? <Link to={`/student/courses/${course.id}`} className="btn btn--primary sp-btn-sm">{t("Classes and homework")}</Link> : <Link to={`/courses/${course.id}`} className="btn btn--primary sp-btn-sm">{t("Continue")}</Link>}</div>
               </div>
             </article>
           ))}
