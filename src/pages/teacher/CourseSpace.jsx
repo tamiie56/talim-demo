@@ -4,8 +4,8 @@ import Icon from "../../components/Icon.jsx";
 import Modal from "../parent/Modal.jsx";
 import { Avatar } from "../parent/shared.jsx";
 import { useTeacher } from "../../lib/teacher.js";
-import { useContent, upcoming, past, attendanceStats, addSession, deleteSession, saveAttendance, addHomework, deleteHomework, addNote, deleteNote, toIso, uploadFiles, deleteFile, filesOf, MAX_FILES } from "../../lib/courseContent.js";
-import { FileList, FilePicker } from "../../components/FileBits.jsx";
+import { useContent, upcoming, past, attendanceStats, addSession, deleteSession, saveAttendance, addHomework, updateHomework, deleteHomework, addNote, deleteNote, toIso, toLocalInput, uploadFiles, addLinks, deleteFile, deleteHomeworkLink, filesOf, linksOf } from "../../lib/courseContent.js";
+import { FileList, FilePicker, LinkPicker, AddFiles, AddLinks } from "../../components/FileBits.jsx";
 import { useI18n } from "../../i18n/index.jsx";
 
 const TABS = [["classes", "Classes"], ["homework", "Homework"], ["notes", "Lecture notes"], ["students", "Students"]];
@@ -141,25 +141,25 @@ function ClassesTab({ course, students }) {
 }
 
 /* ---------------- homework ---------------- */
-// add more files to a homework that is already given
-function AddFiles({ homeworkId, have }) {
+// change the title, details or last date of a homework that is already given
+function EditHomework({ hw, onDone }) {
   const { t } = useI18n();
-  const [files, setFiles] = useState([]);
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  if (have >= MAX_FILES) return null;
-  const upload = async () => {
-    setBusy(true); setErr("");
-    const { errors } = await uploadFiles(homeworkId, files);
-    setBusy(false); setFiles([]);
-    if (errors.length) setErr(errors.map((x) => `${x.name}: ${t(x.error)}`).join(" · "));
-  };
+  const [f, setF] = useState({ title: hw.title, details: hw.details, dueAt: toLocalInput(hw.dueAt) });
+  const { err, busy, run } = useSubmit(() => updateHomework({ id: hw.id, title: f.title, details: f.details, dueAt: toIso(f.dueAt) }), onDone);
+  const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
   return (
-    <div className="tp-addfiles">
-      <FilePicker files={files} setFiles={setFiles} room={MAX_FILES - have} onError={setErr} />
-      {files.length > 0 && <button type="button" className="btn btn--primary sp-btn-sm" onClick={upload} disabled={busy}>{t("Upload")}</button>}
-      {err && <p className="am__err" role="alert">{err}</p>}
-    </div>
+    <form className="pp-form tp-form tp-edit" onSubmit={run} noValidate>
+      <div className="tp-two">
+        <label>{t("Homework title")}<input value={f.title} onChange={set("title")} maxLength={100} /></label>
+        <label>{t("Last date")}<input type="datetime-local" value={f.dueAt} onChange={set("dueAt")} /></label>
+      </div>
+      <label>{t("Details")}<textarea rows={3} value={f.details} onChange={set("details")} maxLength={2000} placeholder={t("What should students do?")} /></label>
+      {err && <p className="am__err" role="alert">{t(err)}</p>}
+      <div className="pp-form__row">
+        <button className="btn btn--primary sp-btn-sm" type="submit" disabled={busy}>{t("Save changes")}</button>
+        <button className="btn btn--ghost sp-btn-sm" type="button" onClick={onDone}>{t("Cancel")}</button>
+      </div>
+    </form>
   );
 }
 
@@ -170,7 +170,9 @@ function HomeworkTab({ course, students }) {
   const BLANK = { title: "", details: "", dueAt: "" };
   const [f, setF] = useState(BLANK);
   const [files, setFiles] = useState([]);
+  const [links, setLinks] = useState([]);
   const [openId, setOpenId] = useState(null);
+  const [editId, setEditId] = useState(null); // homework whose title, details and date are being changed
   const [err, setErr] = useState("");
   const [warn, setWarn] = useState("");
   const [busy, setBusy] = useState(false);
@@ -182,8 +184,10 @@ function HomeworkTab({ course, students }) {
     const res = await addHomework({ courseId: course.id, title: f.title, details: f.details, dueAt: toIso(f.dueAt) });
     if (res.error) { setBusy(false); setErr(res.error); return; }
     const up = files.length ? await uploadFiles(res.id, files) : { errors: [] };
-    setBusy(false); setF(BLANK); setFiles([]);
-    if (up.errors.length) setWarn(t("Homework saved, but these files were not uploaded: {names}", { names: up.errors.map((x) => `${x.name} (${t(x.error)})`).join(", ") }));
+    const lk = links.length ? await addLinks(res.id, links) : { errors: [] };
+    const failed = [...up.errors, ...lk.errors];
+    setBusy(false); setF(BLANK); setFiles([]); setLinks([]);
+    if (failed.length) setWarn(t("Homework saved, but these were not added: {names}", { names: failed.map((x) => `${x.name} (${t(x.error)})`).join(", ") }));
   };
 
   return (
@@ -196,10 +200,11 @@ function HomeworkTab({ course, students }) {
             <label>{t("Last date")}<input type="datetime-local" value={f.dueAt} onChange={set("dueAt")} /></label>
           </div>
           <label>{t("Details")}<textarea rows={3} value={f.details} onChange={set("details")} maxLength={2000} placeholder={t("What should students do?")} /></label>
-          <div className="tp-field"><span>{t("Photos or PDF")} <small>{t("Optional. Up to 5 files, 4 MB each.")}</small></span><FilePicker files={files} setFiles={setFiles} onError={setErr} /></div>
+          <div className="tp-field"><span>{t("Files")} <small>{t("Optional. Any file, up to 5, 4 MB each. For a bigger file, add a link.")}</small></span><FilePicker files={files} setFiles={setFiles} onError={setErr} /></div>
+          <div className="tp-field"><span>{t("Links")} <small>{t("Optional. Google Drive, YouTube or any website link.")}</small></span><LinkPicker links={links} setLinks={setLinks} onError={setErr} /></div>
           {err && <p className="am__err" role="alert">{t(err)}</p>}
           {warn && <p className="am__err" role="alert">{warn}</p>}
-          <div className="pp-form__row"><button className="btn btn--primary" type="submit" disabled={busy}>{busy && files.length ? t("Uploading…") : t("Give homework")}</button></div>
+          <div className="pp-form__row"><button className="btn btn--primary" type="submit" disabled={busy}>{busy && (files.length || links.length) ? t("Uploading…") : t("Give homework")}</button></div>
         </form>
       </section>
 
@@ -210,33 +215,39 @@ function HomeworkTab({ course, students }) {
             {list.map((h) => {
               const subs = content.submissions.filter((x) => x.homeworkId === h.id);
               const mine = filesOf(content.files, h.id, null);
+              const mineLinks = linksOf(content.links, h.id, null);
               return (
                 <li key={h.id} className="tp-item tp-item--col">
-                  <div className="tp-item__row">
-                    <div className="tp-item__main">
-                      <strong>{h.title}</strong>
-                      <small>{t("Last date: {when}", { when: datetime(h.dueAt) })} · {t("{done} of {n} handed in", { done: num(subs.length), n: num(students.length) })}</small>
-                      {h.details && <p className="tp-details">{h.details}</p>}
+                  {editId === h.id ? <EditHomework hw={h} onDone={() => setEditId(null)} /> : (
+                    <div className="tp-item__row">
+                      <div className="tp-item__main">
+                        <strong>{h.title}</strong>
+                        <small>{t("Last date: {when}", { when: datetime(h.dueAt) })} · {t("{done} of {n} handed in", { done: num(subs.length), n: num(students.length) })}</small>
+                        {h.details && <p className="tp-details">{h.details}</p>}
+                      </div>
+                      <div className="pp-row__act">
+                        <button className="btn btn--ghost sp-btn-sm" onClick={() => setEditId(h.id)}><Icon name="edit" size={15} /> {t("Edit")}</button>
+                        <button className="btn btn--ghost sp-btn-sm" onClick={() => setOpenId(openId === h.id ? null : h.id)}>{openId === h.id ? t("Hide") : t("See hand-ins")}</button>
+                        <ConfirmButton label={t("Delete")} onConfirm={() => deleteHomework(h.id)} />
+                      </div>
                     </div>
-                    <div className="pp-row__act">
-                      <button className="btn btn--ghost sp-btn-sm" onClick={() => setOpenId(openId === h.id ? null : h.id)}>{openId === h.id ? t("Hide") : t("See hand-ins")}</button>
-                      <ConfirmButton label={t("Delete")} onConfirm={() => deleteHomework(h.id)} />
-                    </div>
-                  </div>
-                  <FileList files={mine} onDelete={(file) => deleteFile(file.id)} />
+                  )}
+                  <FileList files={mine} links={mineLinks} onDelete={(file) => deleteFile(file.id)} onDeleteLink={(l) => deleteHomeworkLink(l.id)} />
                   <AddFiles homeworkId={h.id} have={mine.length} />
+                  <AddLinks homeworkId={h.id} have={mineLinks.length} />
                   {openId === h.id && (
                     <ul className="tp-subs">
                       {students.length === 0 && <li><small>{t("No student has joined this course yet.")}</small></li>}
                       {students.map((s) => {
                         const sub = subs.find((x) => x.studentId === s.user.id);
                         const theirs = filesOf(content.files, h.id, s.user.id);
+                        const theirLinks = linksOf(content.links, h.id, s.user.id);
                         return (
                           <li key={s.user.id}>
                             <span>{t(s.user.name)}</span>
                             {sub ? <span className="tp-pill is-green">{t("Handed in")} · {datetime(sub.submittedAt)}</span> : <span className="tp-pill is-amber">{t("Not yet")}</span>}
                             {sub?.note && <p className="tp-details">{sub.note}</p>}
-                            {theirs.length > 0 && <div className="tp-subs__files"><FileList files={theirs} /></div>}
+                            {(theirs.length > 0 || theirLinks.length > 0) && <div className="tp-subs__files"><FileList files={theirs} links={theirLinks} /></div>}
                           </li>
                         );
                       })}

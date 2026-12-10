@@ -4,7 +4,7 @@ import { api } from "./api.js";
 // The client's copy of what the server says this user may see (see stateFor() in server/api.js):
 // the user, the people linked to them, link requests, purchases, goals and notices.
 // It refreshes every few seconds, on focus, and after every change, so a parent sees a student's approval soon after it happens.
-const empty = { loaded: false, users: [], links: [], requests: [], purchases: [], goals: {}, notices: [], myCourses: [], content: { sessions: [], attendance: [], homework: [], submissions: [], notes: [], files: [] } };
+const empty = { loaded: false, users: [], links: [], requests: [], purchases: [], goals: {}, notices: [], myCourses: [], content: { sessions: [], attendance: [], homework: [], submissions: [], notes: [], files: [], links: [] } };
 let cache = empty;
 let sig = "";
 let seq = 0;

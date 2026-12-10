@@ -114,3 +114,9 @@
 .tp-files__x { flex: none; width: 28px; height: 28px; margin-right: 6px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--surface); color: var(--ink-soft); cursor: pointer; }
 .tp-files__x:hover { background: var(--red-50); color: var(--red); }
 .tp-subs__files { flex-basis: 100%; }
+.tp-files__link { background: var(--surface); color: var(--ink); }
+.tp-linkrow { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.tp-linkrow input { flex: 1 1 200px; min-width: 0; height: 40px; padding: 0 12px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 10px; background: #fff; font: inherit; font-size: 14.5px; color: var(--ink); }
+.tp-linkrow input:focus { outline: 0; border-color: var(--red); box-shadow: 0 0 0 3px rgba(229, 38, 45, .12); }
+.tp-linkrow .btn { flex: none; }
+.tp-edit { width: 100%; }

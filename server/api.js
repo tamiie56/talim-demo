@@ -72,11 +72,28 @@ const noteRowOf = (r) => ({ id: r.id, courseId: r.course_id, title: r.title, bod
 const attendanceRow = (r) => ({ sessionId: r.session_id, studentId: r.student_id, status: r.status });
 const submissionRow = (r) => ({ homeworkId: r.homework_id, studentId: r.student_id, note: r.note || "", submittedAt: iso(r.submitted_at) });
 const fileRow = (r) => ({ id: r.id, homeworkId: r.homework_id, studentId: r.student_id || null, name: r.name, mime: r.mime, size: Number(r.size), createdAt: iso(r.created_at) });
-const EMPTY_CONTENT = { sessions: [], attendance: [], homework: [], submissions: [], notes: [], files: [] };
+const linkOfRow = (r) => ({ id: r.id, homeworkId: r.homework_id, studentId: r.student_id || null, url: r.url, title: r.title || "", createdAt: iso(r.created_at) });
+const EMPTY_CONTENT = { sessions: [], attendance: [], homework: [], submissions: [], notes: [], files: [], links: [] };
 
-const MAX_FILE = 4 * 1024 * 1024; // Vercel allows request bodies up to 4.5 MB
+const MAX_FILE = 4 * 1024 * 1024; // Vercel allows request bodies up to 4.5 MB. Bigger files go in as a link (Google Drive etc.)
 const MAX_FILES_EACH = 5; // per homework: the teacher's, and each student's
-// what the file really is (never trust the name or the browser): photos and PDF only
+const MAX_LINKS_EACH = 10;
+// Any kind of file may be uploaded (documents, sheets, slides, zip, audio, video, photos, PDF ...) except types a browser or a computer could run.
+// Same list as BLOCKED_EXT in src/lib/courseContent.js.
+const BLOCKED_EXT = /\.(html?|xhtml|svgz?|xml|m?js|jsx|exe|msi|bat|cmd|com|scr|dll|sh|php|jar|apk|vbs|ps1|app|dmg|iso|swf|hta|lnk)$/i;
+// only these are shown inside the browser; everything else is downloaded
+const INLINE = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp", "image/gif"]);
+const MIME_BY_EXT = {
+  doc: "application/msword", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  xls: "application/vnd.ms-excel", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ppt: "application/vnd.ms-powerpoint", pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  odt: "application/vnd.oasis.opendocument.text", ods: "application/vnd.oasis.opendocument.spreadsheet", odp: "application/vnd.oasis.opendocument.presentation",
+  rtf: "application/rtf", txt: "text/plain", csv: "text/csv", md: "text/plain", json: "application/json",
+  zip: "application/zip", rar: "application/vnd.rar", "7z": "application/x-7z-compressed",
+  mp3: "audio/mpeg", wav: "audio/wav", m4a: "audio/mp4", ogg: "audio/ogg",
+  mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", mkv: "video/x-matroska", avi: "video/x-msvideo",
+};
+// what the file really is for photos and PDF (never trust the name or the browser)
 function sniff(b) {
   const at = (i, s) => b.length >= i + s.length && b.subarray(i, i + s.length).toString("latin1") === s;
   if (at(0, "%PDF-")) return "application/pdf";
@@ -86,11 +103,21 @@ function sniff(b) {
   if (at(0, "GIF8")) return "image/gif";
   return null;
 }
-const cleanFileName = (raw, mime) => {
+const startsWith = (b, s) => b.length >= s.length && b.subarray(0, s.length).toString("latin1") === s;
+const isProgram = (b) => startsWith(b, "MZ") || startsWith(b, "\x7fELF"); // Windows or Linux programs, whatever they are called
+// the type to store and serve, or null when this kind of file is not allowed
+function fileMime(b, name) {
+  if (BLOCKED_EXT.test(name) || isProgram(b)) return null;
+  const real = sniff(b);
+  if (real) return real;
+  const mime = MIME_BY_EXT[(name.match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase()];
+  return mime || "application/octet-stream"; // a fake "photo" or "PDF" is kept as a plain download, never shown in the browser
+}
+const cleanFileName = (raw) => {
   let n = "";
   try { n = decodeURIComponent(String(raw || "")); } catch (e) { n = String(raw || ""); }
   n = n.split(/[\\/]/).pop().replace(/[\u0000-\u001f"<>|:*?]/g, "").trim().slice(0, 100);
-  return n || `file.${mime === "application/pdf" ? "pdf" : mime.split("/")[1]}`;
+  return n || "file";
 };
 const noticeRow = (r) => ({ id: r.id, userId: r.user_id, iso: iso(r.created_at), read: r.read, title: r.title, body: r.body, vars: r.vars || undefined });
 
@@ -148,15 +175,16 @@ export function createApi({ query }) {
   async function contentFor(courseIds, studentIds, withNotes) {
     if (!courseIds.length) return EMPTY_CONTENT;
     const who = studentIds ? [courseIds, studentIds] : [courseIds];
-    const [sessions, homework, notes, attendance, submissions, files] = await Promise.all([
+    const [sessions, homework, notes, attendance, submissions, files, links] = await Promise.all([
       query("SELECT * FROM course_sessions WHERE course_id = ANY($1::text[]) ORDER BY starts_at", [courseIds]),
       query("SELECT * FROM homework WHERE course_id = ANY($1::text[]) ORDER BY due_at", [courseIds]),
       withNotes ? query("SELECT * FROM lecture_notes WHERE course_id = ANY($1::text[]) ORDER BY seq DESC", [courseIds]) : [],
       query(`SELECT a.* FROM attendance a JOIN course_sessions s ON s.id = a.session_id WHERE s.course_id = ANY($1::text[])${studentIds ? " AND a.student_id = ANY($2::text[])" : ""}`, who),
       query(`SELECT x.* FROM homework_submissions x JOIN homework h ON h.id = x.homework_id WHERE h.course_id = ANY($1::text[])${studentIds ? " AND x.student_id = ANY($2::text[])" : ""}`, who),
       query(`SELECT f.id, f.homework_id, f.student_id, f.name, f.mime, f.size, f.created_at FROM homework_files f JOIN homework h ON h.id = f.homework_id WHERE h.course_id = ANY($1::text[])${studentIds ? " AND (f.student_id IS NULL OR f.student_id = ANY($2::text[]))" : ""} ORDER BY f.created_at`, who),
+      query(`SELECT l.* FROM homework_links l JOIN homework h ON h.id = l.homework_id WHERE h.course_id = ANY($1::text[])${studentIds ? " AND (l.student_id IS NULL OR l.student_id = ANY($2::text[]))" : ""} ORDER BY l.created_at`, who),
     ]);
-    return { sessions: sessions.map(sessionRow), homework: homework.map(homeworkRow), notes: notes.map(noteRowOf), attendance: attendance.map(attendanceRow), submissions: submissions.map(submissionRow), files: files.map(fileRow) };
+    return { sessions: sessions.map(sessionRow), homework: homework.map(homeworkRow), notes: notes.map(noteRowOf), attendance: attendance.map(attendanceRow), submissions: submissions.map(submissionRow), files: files.map(fileRow), links: links.map(linkOfRow) };
   }
 
   async function teacherState(me) {
@@ -604,6 +632,21 @@ export function createApi({ query }) {
     await notifyBuyers(course, { title: "New homework", body: "{title} in {course}.", vars: { title } });
     return { ok: true, id };
   });
+  // change the title, details or last date of a homework that is already given
+  route("POST", "/teacher/homework/update", { role: "teacher" }, async ({ user, body }) => {
+    const id = String(body.id ?? "");
+    const old = (await query("SELECT h.id, h.title, h.due_at, c.id AS course_id, c.title AS course_title FROM homework h JOIN teacher_courses c ON c.id = h.course_id WHERE h.id = $1 AND c.teacher_id = $2", [id, user.id]))[0];
+    if (!old) fail(404, "Not found.");
+    const title = textIn(body.title, 3, 100, "Homework title must be 3 to 100 characters.");
+    const details = String(body.details ?? "").trim().slice(0, 2000);
+    const dueAt = dateIn(body.dueAt, "Pick the last date for this homework.");
+    await query("UPDATE homework SET title = $2, details = $3, due_at = $4 WHERE id = $1", [id, title, details, dueAt]);
+    // students hear about it only when the name or the last date changed
+    if (old.title !== title || new Date(old.due_at).getTime() !== new Date(dueAt).getTime()) {
+      await notifyBuyers({ id: old.course_id, title: old.course_title }, { title: "Homework updated", body: "{title} in {course} was changed.", vars: { title } });
+    }
+    return { ok: true };
+  });
   route("POST", "/teacher/homework/delete", { role: "teacher" }, async ({ user, body }) => {
     const id = String(body.id ?? "");
     if (!(await query(ownedBy("homework"), [id, user.id])).length) fail(404, "Not found.");
@@ -644,12 +687,12 @@ export function createApi({ query }) {
   });
 
 
-  // ----- photos and PDFs on homework -----
-  // upload: the file itself is the request body; POST /api/files/upload?homeworkId=...  (teacher: an attachment, student: a hand-in)
-  route("POST", "/files/upload", { raw: true }, async ({ user, raw, query: q, req }) => {
+  // ----- files and links on homework -----
+  // who may add to a homework: its teacher (an attachment) or a student who joined the course (their hand-in)
+  async function homeworkAccess(user, homeworkId) {
     if (user.role !== "teacher" && user.role !== "student") fail(403, "Not allowed.");
     if (!(await allow(`upload|${user.id}`, 60, 3600e3))) fail(429, "Too many uploads. Please wait a while and try again.");
-    const hw = (await query("SELECT h.id, c.teacher_id, c.id AS course_id FROM homework h JOIN teacher_courses c ON c.id = h.course_id WHERE h.id = $1", [q.get("homeworkId") || ""]))[0];
+    const hw = (await query("SELECT h.id, c.teacher_id, c.id AS course_id FROM homework h JOIN teacher_courses c ON c.id = h.course_id WHERE h.id = $1", [String(homeworkId ?? "")]))[0];
     if (!hw) fail(404, "This homework was not found.");
     let studentId = null;
     if (user.role === "teacher") { if (hw.teacher_id !== user.id) fail(404, "This homework was not found."); }
@@ -657,19 +700,44 @@ export function createApi({ query }) {
       if (!(await query("SELECT 1 FROM purchases WHERE student_id = $1 AND course_id = $2", [user.id, hw.course_id])).length) fail(403, "You can only hand in homework of a course you joined.");
       studentId = user.id;
     }
+    return { hw, studentId };
+  }
+  const countsAsHandIn = (hw, studentId) => studentId && query("INSERT INTO homework_submissions (homework_id, student_id) VALUES ($1,$2) ON CONFLICT (homework_id, student_id) DO NOTHING", [hw.id, studentId]); // a hand-in with only files or links still counts
+
+  // upload: the file itself is the request body; POST /api/files/upload?homeworkId=...  (teacher: an attachment, student: a hand-in)
+  route("POST", "/files/upload", { raw: true }, async ({ user, raw, query: q, req }) => {
+    const { hw, studentId } = await homeworkAccess(user, q.get("homeworkId"));
     if (!raw || !raw.length) fail(400, "Choose a file.");
-    if (raw.length > MAX_FILE) fail(413, "File must be 4 MB or smaller.");
-    const mime = sniff(raw);
-    if (!mime) fail(400, "Only photos (JPG, PNG, WebP) and PDF files can be uploaded.");
+    if (raw.length > MAX_FILE) fail(413, "File must be 4 MB or smaller. For a bigger file, add a link instead.");
+    const name = cleanFileName(req.headers["x-file-name"]);
+    const mime = fileMime(raw, name);
+    if (!mime) fail(400, "This type of file cannot be uploaded. Add it as a link instead.");
     const have = (await query("SELECT count(*)::int AS n FROM homework_files WHERE homework_id = $1 AND student_id IS NOT DISTINCT FROM $2", [hw.id, studentId]))[0].n;
     if (have >= MAX_FILES_EACH) fail(400, "You can add up to 5 files. Remove one first.");
-    const name = cleanFileName(req.headers["x-file-name"], mime);
     const [row] = await query(
       "INSERT INTO homework_files (id, homework_id, student_id, uploader_id, name, mime, size, data) VALUES ($1,$2,$3,$4,$5,$6,$7,decode($8,'base64')) RETURNING id, homework_id, student_id, name, mime, size, created_at",
       [newId("hf"), hw.id, studentId, user.id, name, mime, raw.length, raw.toString("base64")],
     );
-    if (studentId) await query("INSERT INTO homework_submissions (homework_id, student_id) VALUES ($1,$2) ON CONFLICT (homework_id, student_id) DO NOTHING", [hw.id, studentId]); // a hand-in with only files still counts
+    await countsAsHandIn(hw, studentId);
     return { ok: true, file: fileRow(row) };
+  });
+
+  // a link (Google Drive, YouTube, any website) on a homework, same rules as a file
+  route("POST", "/homework-links/add", async ({ user, body }) => {
+    const { hw, studentId } = await homeworkAccess(user, body.homeworkId);
+    const url = linkIn(body.url);
+    if (!url) fail(400, "Enter a link that starts with http:// or https://.");
+    const title = String(body.title ?? "").trim().slice(0, 100);
+    const have = (await query("SELECT count(*)::int AS n FROM homework_links WHERE homework_id = $1 AND student_id IS NOT DISTINCT FROM $2", [hw.id, studentId]))[0].n;
+    if (have >= MAX_LINKS_EACH) fail(400, "You can add up to 10 links. Remove one first.");
+    await query("INSERT INTO homework_links (id, homework_id, student_id, uploader_id, url, title) VALUES ($1,$2,$3,$4,$5,$6)", [newId("hl"), hw.id, studentId, user.id, url, title]);
+    await countsAsHandIn(hw, studentId);
+    return { ok: true };
+  });
+  route("POST", "/homework-links/delete", async ({ user, body }) => {
+    const done = await query("DELETE FROM homework_links WHERE id = $1 AND uploader_id = $2 RETURNING id", [String(body.id ?? ""), user.id]);
+    if (!done.length) fail(404, "Not found.");
+    return { ok: true };
   });
 
   route("POST", "/files/delete", async ({ user, body }) => {
@@ -693,7 +761,7 @@ export function createApi({ query }) {
     const data = Buffer.from((await query("SELECT encode(data, 'base64') AS b FROM homework_files WHERE id = $1", [id]))[0].b, "base64");
     res.writeHead(200, {
       "Content-Type": f.mime, "Content-Length": data.length, "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff",
-      "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(f.name)}`,
+      "Content-Disposition": `${INLINE.has(f.mime) ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(f.name)}`,
     });
     res.end(data);
   }
@@ -726,13 +794,13 @@ export function createApi({ query }) {
   };
   // a file sent as the raw request body
   const readRaw = async (req) => {
-    if (Number(req.headers["content-length"] || 0) > MAX_FILE + 1024) throw new HttpError(413, "File must be 4 MB or smaller.");
+    if (Number(req.headers["content-length"] || 0) > MAX_FILE + 1024) throw new HttpError(413, "File must be 4 MB or smaller. For a bigger file, add a link instead.");
     const b = req.body; // Vercel has already read it
     if (Buffer.isBuffer(b)) return b;
     if (b !== undefined && b !== null) throw new HttpError(400, "Something went wrong. Please try again.");
     return new Promise((resolve, reject) => {
       let size = 0; const chunks = [];
-      req.on("data", (c) => { size += c.length; if (size > MAX_FILE + 1024) { reject(new HttpError(413, "File must be 4 MB or smaller.")); req.destroy(); } else chunks.push(c); });
+      req.on("data", (c) => { size += c.length; if (size > MAX_FILE + 1024) { reject(new HttpError(413, "File must be 4 MB or smaller. For a bigger file, add a link instead.")); req.destroy(); } else chunks.push(c); });
       req.on("end", () => resolve(Buffer.concat(chunks)));
       req.on("error", reject);
     });

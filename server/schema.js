@@ -1,5 +1,5 @@
 // Database tables. Created automatically the first time the API runs (see ensureSchema in api.js).
-export const LAST_TABLE = "homework_files"; // created last: if it exists, everything before it does too
+export const LAST_TABLE = "homework_links"; // created last: if it exists, everything before it does too
 
 export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -139,7 +139,7 @@ export const SCHEMA = [
   )`,
   `CREATE INDEX IF NOT EXISTS lecture_notes_course_idx ON lecture_notes(course_id)`,
   // photos and PDFs on homework: the teacher's attachments (student_id is null) and what students hand in
-  `CREATE TABLE IF NOT EXISTS ${LAST_TABLE} (
+  `CREATE TABLE IF NOT EXISTS homework_files (
     id text PRIMARY KEY,
     homework_id text NOT NULL REFERENCES homework(id) ON DELETE CASCADE,
     student_id text REFERENCES users(id) ON DELETE CASCADE,
@@ -151,4 +151,16 @@ export const SCHEMA = [
     created_at timestamptz NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS homework_files_hw_idx ON homework_files(homework_id)`,
+  // links on homework (Google Drive, YouTube, any website): the teacher's (student_id is null) and what students hand in.
+  // Created last, so an existing database that only has the tables above gets this one too.
+  `CREATE TABLE IF NOT EXISTS ${LAST_TABLE} (
+    id text PRIMARY KEY,
+    homework_id text NOT NULL REFERENCES homework(id) ON DELETE CASCADE,
+    student_id text REFERENCES users(id) ON DELETE CASCADE,
+    uploader_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    url text NOT NULL,
+    title text NOT NULL DEFAULT '',
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS homework_links_hw_idx ON homework_links(homework_id)`,
 ];

@@ -31,6 +31,7 @@ export const addSession = (b) => act("/teacher/sessions", b);
 export const deleteSession = (id) => act("/teacher/sessions/delete", { id });
 export const saveAttendance = (sessionId, marks) => act("/teacher/attendance", { sessionId, marks });
 export const addHomework = (b) => act("/teacher/homework", b);
+export const updateHomework = (b) => act("/teacher/homework/update", b); // { id, title, details, dueAt }
 export const deleteHomework = (id) => act("/teacher/homework/delete", { id });
 export const addNote = (b) => act("/teacher/notes", b);
 export const deleteNote = (id) => act("/teacher/notes/delete", { id });
@@ -38,15 +39,46 @@ export const submitHomework = (homeworkId, note) => act("/student/homework/submi
 
 // <input type="datetime-local"> gives local time without a zone; the server wants an ISO time
 export const toIso = (local) => { const d = new Date(local); return Number.isNaN(d.getTime()) ? "" : d.toISOString(); };
+// ...and the other way round: an ISO time from the server into the value of that input (to edit a saved date)
+export const toLocalInput = (iso) => {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+};
 
-/* ---------- photos and PDFs on homework (stored by the server, see /api/files in server/api.js) ---------- */
+/* ---------- files and links on homework (files are stored by the server, see /api/files in server/api.js) ---------- */
+// Any kind of file can be uploaded (documents, sheets, slides, zip, audio, video, photos, PDF ...) except types a browser or computer could run.
+// Same list as BLOCKED_EXT in server/api.js. A bigger file than 4 MB goes in as a link instead.
 export const MAX_FILE = 4 * 1024 * 1024;
 export const MAX_FILES = 5;
-export const ACCEPT = "image/jpeg,image/png,image/webp,application/pdf";
+export const MAX_LINKS = 10;
+export const BLOCKED_EXT = /\.(html?|xhtml|svgz?|xml|m?js|jsx|exe|msi|bat|cmd|com|scr|dll|sh|php|jar|apk|vbs|ps1|app|dmg|iso|swf|hta|lnk)$/i;
 export const fileUrl = (f) => `/api/files/${f.id}`;
-export const isImage = (f) => String(f.mime).startsWith("image/");
+export const isImage = (f) => /^image\/(jpeg|png|webp|gif)$/.test(String(f.mime));
+export const isPdf = (f) => f.mime === "application/pdf";
+export const extOf = (name) => ((String(name).match(/\.([a-z0-9]+)$/i) || [])[1] || "").toUpperCase();
 export const filesOf = (files, homeworkId, studentId) => files.filter((f) => f.homeworkId === homeworkId && (f.studentId || null) === (studentId || null));
+export const linksOf = (links, homeworkId, studentId) => (links || []).filter((l) => l.homeworkId === homeworkId && (l.studentId || null) === (studentId || null));
 export const sizeText = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+
+// links: people often paste "drive.google.com/..." without https://, so add it. Returns "" when it is not a link at all.
+export function cleanUrl(raw) {
+  let x = String(raw || "").trim();
+  if (!x) return "";
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(x)) x = `https://${x}`;
+  return /^https?:\/\/[^\s]+\.[^\s]+$/i.test(x) ? x : "";
+}
+export const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch (e) { return url; } };
+
+export const addHomeworkLink = (homeworkId, url, title) => act("/homework-links/add", { homeworkId, url, title });
+export const deleteHomeworkLink = (id) => act("/homework-links/delete", { id });
+// saves several links one after another; resolves { errors: [{ name, error }] } (the data reloads by itself)
+export async function addLinks(homeworkId, links) {
+  const errors = [];
+  for (const l of links) { const r = await addHomeworkLink(homeworkId, l.url, l.title); if (r.error) errors.push({ name: l.title || hostOf(l.url), error: r.error }); }
+  return { errors };
+}
 
 // phone photos are big: shrink them to at most 1600 px (JPEG) before sending. PDFs are sent as they are.
 async function shrink(file) {
@@ -67,7 +99,8 @@ async function shrink(file) {
 
 async function uploadOne(homeworkId, original) {
   const file = await shrink(original);
-  if (file.size > MAX_FILE) return { error: "File must be 4 MB or smaller." };
+  if (BLOCKED_EXT.test(file.name)) return { error: "This type of file cannot be uploaded. Add it as a link instead." };
+  if (file.size > MAX_FILE) return { error: "File must be 4 MB or smaller. For a bigger file, add a link instead." };
   let res;
   try {
     res = await fetch(`/api/files/upload?homeworkId=${encodeURIComponent(homeworkId)}`, {
@@ -78,7 +111,7 @@ async function uploadOne(homeworkId, original) {
   } catch (e) { return { error: "Cannot reach the server. Check your connection and try again." }; }
   let data = {};
   try { data = await res.json(); } catch (e) { /* not JSON, e.g. a size limit page */ }
-  if (!res.ok) return { error: data.error || (res.status === 413 ? "File must be 4 MB or smaller." : "Something went wrong. Please try again.") };
+  if (!res.ok) return { error: data.error || (res.status === 413 ? "File must be 4 MB or smaller. For a bigger file, add a link instead." : "Something went wrong. Please try again.") };
   return data;
 }
 
