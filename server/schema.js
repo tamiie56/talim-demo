@@ -1,16 +1,17 @@
 // Database tables. Created automatically the first time the API runs (see ensureSchema in api.js).
-export const LAST_TABLE = "rate_limits"; // created last: if it exists, everything before it does too
+export const LAST_TABLE = "teacher_courses"; // created last: if it exists, everything before it does too
 
 export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users (
     id text PRIMARY KEY,
-    role text NOT NULL CHECK (role IN ('student','parent')),
+    role text NOT NULL,
     name text NOT NULL,
     ident text NOT NULL UNIQUE,
     ident_type text NOT NULL,
     hash text NOT NULL,
     phone text NOT NULL DEFAULT '',
     class_slug text,
+    subject text NOT NULL DEFAULT '',
     school text NOT NULL DEFAULT '',
     code text UNIQUE,
     prefs jsonb,
@@ -68,9 +69,27 @@ export const SCHEMA = [
     vars jsonb
   )`,
   `CREATE INDEX IF NOT EXISTS notices_user_idx ON notices(user_id, seq DESC)`,
-  `CREATE TABLE IF NOT EXISTS ${LAST_TABLE} (
+  `CREATE TABLE IF NOT EXISTS rate_limits (
     key text PRIMARY KEY,
     n integer NOT NULL,
     reset_at bigint NOT NULL
   )`,
+  // teacher accounts (also upgrades a database made before the teacher panel existed)
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS subject text NOT NULL DEFAULT ''`,
+  `ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check`,
+  `ALTER TABLE users ADD CONSTRAINT users_role_check CHECK (role IN ('student','parent','teacher'))`,
+  `CREATE TABLE IF NOT EXISTS ${LAST_TABLE} (
+    seq bigserial,
+    id text PRIMARY KEY,
+    teacher_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    category text NOT NULL,
+    title text NOT NULL,
+    description text NOT NULL DEFAULT '',
+    price integer NOT NULL,
+    old_price integer NOT NULL DEFAULT 0,
+    lessons integer NOT NULL,
+    hours integer NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS teacher_courses_teacher_idx ON teacher_courses(teacher_id)`,
 ];

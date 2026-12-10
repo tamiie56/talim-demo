@@ -1,12 +1,13 @@
 import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { categories, groups } from "../data/categories.js";
-import { courses } from "../data/courses.js";
+import { useCourses } from "../lib/catalog.js";
 import CourseCard from "../components/CourseCard.jsx";
 import { useI18n } from "../i18n/index.jsx";
 
 export default function Courses() {
   const { t, cn } = useI18n();
+  const courses = useCourses();
   const [params, setParams] = useSearchParams();
   const category = params.get("category") || "";
   const group = params.get("group") || "";

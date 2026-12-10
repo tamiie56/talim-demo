@@ -3,11 +3,12 @@ import { Link } from "react-router-dom";
 import Reveal from "./Reveal.jsx";
 import CategoryArt from "./CategoryArt.jsx";
 import { categories, groups } from "../data/categories.js";
-import { courses } from "../data/courses.js";
+import { useCourses } from "../lib/catalog.js";
 import { useI18n } from "../i18n/index.jsx";
 
 export default function Categories() {
   const { t, cn } = useI18n();
+  const courses = useCourses();
   const [group, setGroup] = useState("all");
   const list = group === "all" ? categories : categories.filter((c) => c.group === group);
 

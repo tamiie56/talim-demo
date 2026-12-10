@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { baseChildren, parentNotices } from "../data/parent.js";
-import { courses } from "../data/courses.js";
+import { getCourses, useCourses } from "./catalog.js";
 import { useSession, getSession } from "./session.js";
 import { useDb, act } from "./db.js";
 import { studentView } from "./studentData.js";
@@ -46,7 +46,7 @@ function build(state) {
     const goalMin = state.goals[c.id] ?? c.goalMin;
     const bought = state.purchases
       .filter((p) => p.childId === c.id && !c.enrolled.some((e) => e.course.id === p.courseId))
-      .map((p) => ({ course: courses.find((x) => x.id === p.courseId), progress: 0, last: "Not started yet", bought: true }))
+      .map((p) => ({ course: getCourses().find((x) => x.id === p.courseId), progress: 0, last: "Not started yet", bought: true }))
       .filter((e) => e.course);
     return { ...c, goalMin, streak: { ...c.streak, goalMin }, enrolled: [...c.enrolled, ...bought] };
   });
@@ -58,6 +58,7 @@ export function useFamily() {
   const user = useSession();
   const db = useDb();
   const legacy = useSyncExternalStore(subscribe, () => cache, () => empty);
+  const catalog = useCourses();
   return useMemo(() => {
     if (!user || user.demo) return { children: build(legacy), purchases: legacy.purchases, requests: [] };
     return {
@@ -65,7 +66,7 @@ export function useFamily() {
       purchases: db.purchases.filter((p) => p.parentId === user.id).map((p) => ({ ...p, childId: p.studentId })),
       requests: db.requests.filter((r) => r.parentId === user.id).map((r) => ({ ...r, student: db.users.find((u) => u.id === r.studentId) })).filter((r) => r.student),
     };
-  }, [user, db, legacy]);
+  }, [user, db, legacy, catalog]);
 }
 
 // notices of the demo parent (read marks are kept here); real users' notices are in notices.js

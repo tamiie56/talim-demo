@@ -59,19 +59,23 @@ const getDummy = () => (dummyHash ??= hashPw("not-a-real-password"));
 
 // ---------- row -> object (same shapes the pages already use) ----------
 const userRow = (r) => ({
-  id: r.id, role: r.role, name: r.name, ident: r.ident, identType: r.ident_type, hash: r.hash, phone: r.phone || "",
+  id: r.id, role: r.role, name: r.name, ident: r.ident, identType: r.ident_type, hash: r.hash, phone: r.phone || "", subject: r.subject || "",
   classSlug: r.class_slug || undefined, school: r.school || "", code: r.code || undefined, prefs: r.prefs || undefined,
   createdAt: iso(r.created_at), lastActiveAt: iso(r.last_active_at),
 });
 const linkRow = (r) => ({ id: r.id, parentId: r.parent_id, studentId: r.student_id, iso: iso(r.created_at) });
 const purchaseRow = (r) => ({ id: r.id, parentId: r.parent_id, studentId: r.student_id, courseId: r.course_id, price: Number(r.price), date: iso(r.created_at) });
+const courseRow = (r) => ({ id: r.id, teacherId: r.teacher_id, category: r.category, title: r.title, description: r.description || "", price: Number(r.price), oldPrice: Number(r.old_price), lessons: Number(r.lessons), hours: Number(r.hours), createdAt: iso(r.created_at) });
 const noticeRow = (r) => ({ id: r.id, userId: r.user_id, iso: iso(r.created_at), read: r.read, title: r.title, body: r.body, vars: r.vars || undefined });
 
 // what other people may see of a user
-const selfUser = (u) => ({ id: u.id, role: u.role, name: u.name, ident: u.ident, identType: u.identType, phone: u.phone || "", classSlug: u.classSlug, school: u.school || "", code: u.code, prefs: u.prefs, createdAt: u.createdAt, lastActiveAt: u.lastActiveAt });
+const selfUser = (u) => ({ id: u.id, role: u.role, name: u.name, ident: u.ident, identType: u.identType, phone: u.phone || "", subject: u.subject || "", classSlug: u.classSlug, school: u.school || "", code: u.code, prefs: u.prefs, createdAt: u.createdAt, lastActiveAt: u.lastActiveAt });
 const publicUser = (u) => (u.role === "student"
   ? { id: u.id, role: u.role, name: u.name, classSlug: u.classSlug, school: u.school || "", code: u.code, lastActiveAt: u.lastActiveAt }
   : { id: u.id, role: u.role, name: u.name });
+const studentForTeacher = (u) => ({ id: u.id, role: "student", name: u.name, classSlug: u.classSlug, school: u.school || "", lastActiveAt: u.lastActiveAt }); // no Student ID, no contact details
+
+const ROLE_NAMES = { student: "student", parent: "parent", teacher: "teacher" };
 
 // ---------- routes ----------
 export function createApi({ query }) {
@@ -113,7 +117,27 @@ export function createApi({ query }) {
   }
 
   // everything one user is allowed to know, in the shape the client store expects
+  async function teacherState(me) {
+    const courseRows = await query("SELECT * FROM teacher_courses WHERE teacher_id = $1 ORDER BY seq DESC", [me.id]);
+    const ids = courseRows.map((c) => c.id);
+    const [purchaseRows, notices] = await Promise.all([
+      ids.length ? query("SELECT * FROM purchases WHERE course_id = ANY($1::text[]) ORDER BY seq DESC LIMIT 1000", [ids]) : [],
+      query("SELECT * FROM notices WHERE user_id = $1 ORDER BY seq DESC LIMIT 200", [me.id]),
+    ]);
+    const studentIds = [...new Set(purchaseRows.map((p) => p.student_id))];
+    const students = studentIds.length ? await query("SELECT * FROM users WHERE id = ANY($1::text[])", [studentIds]) : [];
+    return {
+      me: selfUser(me),
+      users: [selfUser(me), ...students.map(userRow).map(studentForTeacher)],
+      links: [], requests: [], goals: {},
+      purchases: purchaseRows.map(purchaseRow),
+      notices: notices.map(noticeRow),
+      myCourses: courseRows.map(courseRow),
+    };
+  }
+
   async function stateFor(me) {
+    if (me.role === "teacher") return teacherState(me);
     const [linkRows, requestRows] = await Promise.all([
       query("SELECT * FROM links WHERE parent_id = $1 OR student_id = $1 ORDER BY seq", [me.id]),
       query("SELECT * FROM requests WHERE parent_id = $1 OR student_id = $1 ORDER BY seq", [me.id]),
@@ -179,7 +203,7 @@ export function createApi({ query }) {
   route("POST", "/signup", { auth: false }, async ({ body, req, res }) => {
     if (!(await allow(`signup|${ipOf(req)}`, 20, 3600e3))) fail(429, "Too many attempts. Please wait a few minutes and try again.");
     const role = body.role;
-    if (role !== "student" && role !== "parent") fail(400, "Choose student or parent.");
+    if (!ROLE_NAMES[role]) fail(400, "Choose student, parent or teacher.");
     const name = cleanName(body.name);
     if (name.length < 2 || name.length > 60) fail(400, "Enter your full name.");
     const id = parseIdent(body.ident);
@@ -190,7 +214,11 @@ export function createApi({ query }) {
     if ((await query("SELECT 1 FROM users WHERE ident = $1", [id.value])).length) fail(409, taken);
     const hash = await hashPw(password);
     const userId = newId("u");
-    let classSlug = null, school = "", code = null;
+    let classSlug = null, school = "", code = null, subject = "";
+    if (role === "teacher") {
+      subject = cleanName(body.subject);
+      if (subject.length < 2 || subject.length > 60) fail(400, "Enter the subject you teach.");
+    }
     if (role === "student") {
       classSlug = CLASS_SLUGS.has(body.classSlug) ? body.classSlug : "ssc";
       school = cleanName(body.school).slice(0, 80);
@@ -200,9 +228,9 @@ export function createApi({ query }) {
     let row;
     try {
       [row] = await query(
-        `INSERT INTO users (id, role, name, ident, ident_type, hash, phone, class_slug, school, code)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
-        [userId, role, name, id.value, id.type, hash, id.type === "phone" ? id.value : "", classSlug, school, code],
+        `INSERT INTO users (id, role, name, ident, ident_type, hash, phone, class_slug, school, code, subject)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
+        [userId, role, name, id.value, id.type, hash, id.type === "phone" ? id.value : "", classSlug, school, code, subject],
       );
     } catch (e) {
       if (e.code === UNIQUE_VIOLATION) fail(409, taken); // taken while hashing
@@ -223,7 +251,9 @@ export function createApi({ query }) {
     const okPw = user ? await checkPw(password, user.hash) : (await checkPw(password, await getDummy()), false);
     if (!user || !okPw) fail(401, wrong);
     if (body.role && body.role !== user.role) {
-      fail(403, user.role === "parent" ? "This is a parent account. Choose Parent above and try again." : "This is a student account. Choose Student above and try again.");
+      fail(403, user.role === "parent" ? "This is a parent account. Choose Parent above and try again."
+        : user.role === "teacher" ? "This is a teacher account. Use the Teacher login page."
+        : "This is a student account. Choose Student above and try again.");
     }
     await query("DELETE FROM rate_limits WHERE key = $1", [key]);
     const [row] = await query("UPDATE users SET last_active_at = now() WHERE id = $1 RETURNING *", [user.id]);
@@ -255,6 +285,11 @@ export function createApi({ query }) {
     if (user.role === "student") {
       if (body.classSlug !== undefined && CLASS_SLUGS.has(body.classSlug)) set.class_slug = body.classSlug;
       if (body.school !== undefined) set.school = cleanName(body.school).slice(0, 80);
+    }
+    if (user.role === "teacher" && body.subject !== undefined) {
+      const sj = cleanName(body.subject);
+      if (sj.length < 2 || sj.length > 60) fail(400, "Enter the subject you teach.");
+      set.subject = sj;
     }
     if (body.prefs !== undefined) {
       const p = body.prefs;
@@ -339,9 +374,18 @@ export function createApi({ query }) {
     if (!(await pairExists("links", user.id, String(studentId ?? "")))) fail(403, "This student is not linked to your account.");
   };
 
+  // a course from the built-in list, or one made by a teacher
+  const findCourse = async (id) => {
+    const key = String(id ?? "");
+    const built = courses.find((c) => c.id === key);
+    if (built) return built;
+    const r = (await query("SELECT * FROM teacher_courses WHERE id = $1", [key]))[0];
+    return r ? { id: r.id, title: r.title, price: Number(r.price), teacherId: r.teacher_id } : null;
+  };
+
   route("POST", "/purchases", { role: "parent" }, async ({ user, body }) => {
     await linkedChild(user, body.studentId);
-    const course = courses.find((c) => c.id === body.courseId);
+    const course = await findCourse(body.courseId);
     if (!course) fail(404, "This course was not found.");
     const already = "This course is already in your child's account.";
     if ((await query("SELECT 1 FROM purchases WHERE student_id = $1 AND course_id = $2", [body.studentId, course.id])).length) fail(409, already);
@@ -353,6 +397,10 @@ export function createApi({ query }) {
       throw e;
     }
     await notify(body.studentId, { title: "A new course is ready", body: "{parent} added {course} to your account.", vars: { parent: user.name, course: course.title } });
+    if (course.teacherId) { // a course made by a teacher on Talim: tell the teacher
+      const kid = (await query("SELECT name FROM users WHERE id = $1", [body.studentId]))[0];
+      await notify(course.teacherId, { title: "New enrollment", body: "{student} joined {course}.", vars: { student: kid?.name || "", course: course.title } });
+    }
     return { ok: true };
   });
 
@@ -362,6 +410,74 @@ export function createApi({ query }) {
     if (!Number.isInteger(min) || min < 5 || min > 300) fail(400, "Pick a goal between 5 and 300 minutes.");
     await query("INSERT INTO goals (student_id, minutes) VALUES ($1, $2) ON CONFLICT (student_id) DO UPDATE SET minutes = EXCLUDED.minutes", [body.studentId, min]);
     return { ok: true };
+  });
+
+
+  // ----- the course list shown on the public site: courses teachers made -----
+  route("GET", "/courses", { auth: false }, async () => {
+    const rows = await query(
+      `SELECT c.*, u.name AS teacher_name, (SELECT count(DISTINCT p.student_id) FROM purchases p WHERE p.course_id = c.id) AS students
+       FROM teacher_courses c JOIN users u ON u.id = c.teacher_id ORDER BY c.seq DESC LIMIT 500`,
+    );
+    return { courses: rows.map((r) => ({ ...courseRow(r), teacher: r.teacher_name, students: Number(r.students), rating: 0, custom: true })) };
+  });
+
+  // ----- teacher panel -----
+  const intIn = (v, min, max, msg) => { const n = Number(v); if (!Number.isInteger(n) || n < min || n > max) fail(400, msg); return n; };
+  const courseInput = (body) => {
+    const title = cleanName(body.title);
+    if (title.length < 3 || title.length > 100) fail(400, "Course title must be 3 to 100 characters.");
+    if (!CLASS_SLUGS.has(body.category)) fail(400, "Choose a category.");
+    const description = String(body.description ?? "").trim().slice(0, 1000);
+    const price = intIn(body.price, 0, 100000, "Enter a price between 0 and 100000.");
+    const oldPrice = body.oldPrice === "" || body.oldPrice == null ? 0 : intIn(body.oldPrice, 0, 200000, "Enter a valid old price.");
+    if (oldPrice && oldPrice < price) fail(400, "The old price must be higher than the price.");
+    const lessons = intIn(body.lessons, 1, 1000, "Enter the number of lessons (1 to 1000).");
+    const hours = intIn(body.hours, 1, 2000, "Enter the course length in hours (1 to 2000).");
+    return { title, category: body.category, description, price, oldPrice, lessons, hours };
+  };
+
+  route("POST", "/teacher/courses", { role: "teacher" }, async ({ user, body }) => {
+    const c = courseInput(body);
+    if ((await query("SELECT count(*)::int AS n FROM teacher_courses WHERE teacher_id = $1", [user.id]))[0].n >= 30) fail(400, "You can have up to 30 courses.");
+    await query(
+      "INSERT INTO teacher_courses (id, teacher_id, category, title, description, price, old_price, lessons, hours) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)",
+      [newId("tc"), user.id, c.category, c.title, c.description, c.price, c.oldPrice, c.lessons, c.hours],
+    );
+    return { ok: true };
+  });
+
+  route("POST", "/teacher/courses/update", { role: "teacher" }, async ({ user, body }) => {
+    const c = courseInput(body);
+    const done = await query(
+      "UPDATE teacher_courses SET category=$3, title=$4, description=$5, price=$6, old_price=$7, lessons=$8, hours=$9 WHERE id=$1 AND teacher_id=$2 RETURNING id",
+      [String(body.id ?? ""), user.id, c.category, c.title, c.description, c.price, c.oldPrice, c.lessons, c.hours],
+    );
+    if (!done.length) fail(404, "This course was not found.");
+    return { ok: true };
+  });
+
+  route("POST", "/teacher/courses/delete", { role: "teacher" }, async ({ user, body }) => {
+    const id = String(body.id ?? "");
+    const own = await query("SELECT 1 FROM teacher_courses WHERE id = $1 AND teacher_id = $2", [id, user.id]);
+    if (!own.length) fail(404, "This course was not found.");
+    if ((await query("SELECT 1 FROM purchases WHERE course_id = $1 LIMIT 1", [id])).length) fail(409, "Students have already joined this course, so it cannot be deleted.");
+    await query("DELETE FROM teacher_courses WHERE id = $1", [id]);
+    return { ok: true };
+  });
+
+  // a message to everyone who joined one of the teacher's courses
+  route("POST", "/teacher/announce", { role: "teacher" }, async ({ user, body }) => {
+    if (!(await allow(`announce|${user.id}`, 20, 3600e3))) fail(429, "Too many announcements. Please wait a while and try again.");
+    const title = String(body.title ?? "").replace(/[{}]/g, "").trim();
+    const text = String(body.body ?? "").replace(/[{}]/g, "").trim();
+    if (title.length < 3 || title.length > 80) fail(400, "Title must be 3 to 80 characters.");
+    if (text.length < 3 || text.length > 500) fail(400, "Message must be 3 to 500 characters.");
+    const course = (await query("SELECT * FROM teacher_courses WHERE id = $1 AND teacher_id = $2", [String(body.courseId ?? ""), user.id]))[0];
+    if (!course) fail(404, "This course was not found.");
+    const students = await query("SELECT DISTINCT student_id FROM purchases WHERE course_id = $1", [course.id]);
+    for (const s of students) await notify(s.student_id, { title, body: `${text} (${course.title}, ${user.name})`.replace(/[{}]/g, ""), vars: {} });
+    return { ok: true, sent: students.length };
   });
 
   route("POST", "/notices/read", async ({ user, body }) => {

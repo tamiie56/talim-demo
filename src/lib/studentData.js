@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { courses } from "../data/courses.js";
+import { getCourses, useCourses } from "./catalog.js";
 import { enrolled as demoEnrolled, week as demoWeek, streak as demoStreak, prep as demoPrep, lessonsThisWeek as demoLessons } from "../data/student.js";
 import { useSession } from "./session.js";
 import { useDb } from "./db.js";
@@ -18,7 +18,7 @@ export function studentView(u, db) {
   const seen = new Set();
   const enrolled = db.purchases
     .filter((p) => p.studentId === u.id)
-    .map((p) => ({ course: courses.find((c) => c.id === p.courseId), progress: 0, last: "Not started yet", bought: true }))
+    .map((p) => ({ course: getCourses().find((c) => c.id === p.courseId), progress: 0, last: "Not started yet", bought: true }))
     .filter((e) => e.course && !seen.has(e.course.id) && seen.add(e.course.id));
   return {
     id: u.id, linked: true, code: u.code, name: u.name, classSlug: u.classSlug, school: u.school || "",
@@ -31,9 +31,10 @@ export function studentView(u, db) {
 export function useStudentData() {
   const user = useSession();
   const db = useDb();
+  const catalog = useCourses();
   return useMemo(() => {
     const real = user && !user.demo && db.users.find((u) => u.id === user.id);
     if (real) return studentView(real, db);
     return { enrolled: demoEnrolled, week: demoWeek, streak: demoStreak, prep: demoPrep, lessonsThisWeek: demoLessons };
-  }, [user, db]);
+  }, [user, db, catalog]);
 }

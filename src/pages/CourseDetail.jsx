@@ -1,5 +1,5 @@
 import { Link, useParams } from "react-router-dom";
-import { courses } from "../data/courses.js";
+import { useCourses } from "../lib/catalog.js";
 import { useI18n } from "../i18n/index.jsx";
 import { getCategory } from "../data/categories.js";
 import CategoryArt from "../components/CategoryArt.jsx";
@@ -8,6 +8,7 @@ import CourseCard from "../components/CourseCard.jsx";
 export default function CourseDetail() {
   const { id } = useParams();
   const { t, num, price, cn } = useI18n();
+  const courses = useCourses();
   const c = courses.find((x) => x.id === id);
   if (!c) return <div className="container page-empty"><h1>{t("Course not found")}</h1><Link to="/courses" className="btn btn--primary">{t("Browse courses")}</Link></div>;
 
@@ -21,7 +22,8 @@ export default function CourseDetail() {
         <div>
           <Link to={`/courses?category=${cat.slug}`} className="detail__back">← {cn(cat.slug)}</Link>
           <h1>{t(c.title)}</h1>
-          <p className="detail__lead">{t("Taught by {teacher}. ★ {rating} · {students} students · {lessons} lessons · {hours} hours", { teacher: t(c.teacher), rating: num(c.rating, 1), students: num(c.students), lessons: c.lessons, hours: c.hours })}</p>
+          <p className="detail__lead">{c.rating > 0 ? t("Taught by {teacher}. ★ {rating} · {students} students · {lessons} lessons · {hours} hours", { teacher: t(c.teacher), rating: num(c.rating, 1), students: num(c.students), lessons: c.lessons, hours: c.hours }) : t("Taught by {teacher}. New · {students} students · {lessons} lessons · {hours} hours", { teacher: t(c.teacher), students: num(c.students), lessons: c.lessons, hours: c.hours })}</p>
+          {c.description && <p className="detail__lead">{c.description}</p>}
           <h2>{t("What you get")}</h2>
           <ul className="detail__list">{points.map((p) => <li key={p}>{p}</li>)}</ul>
         </div>

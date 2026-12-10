@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import Icon from "../../components/Icon.jsx";
 import Modal from "./Modal.jsx";
 import CategoryArt from "../../components/CategoryArt.jsx";
-import { courses } from "../../data/courses.js";
+import { useCourses } from "../../lib/catalog.js";
 import { getCategory } from "../../data/categories.js";
 import { useFamily, buyCourse } from "../../lib/family.js";
 import { Avatar } from "./shared.jsx";
@@ -67,6 +67,7 @@ function Checkout({ child, course, onClose }) {
 
 export default function BuyCourses() {
   const { t, num, price, cn } = useI18n();
+  const courses = useCourses();
   const { children } = useFamily();
   const [params, setParams] = useSearchParams();
   const childId = children.some((c) => c.id === params.get("child")) ? params.get("child") : children[0]?.id;
@@ -131,7 +132,7 @@ export default function BuyCourses() {
                 <div className="pp-course__body">
                   <span className="sp-course__cat">{cn(cat.slug)}</span>
                   <h3><Link to={`/courses/${c.id}`}>{t(c.title)}</Link></h3>
-                  <p className="sp-course__sub">{t("{teacher} · ★ {rating} · {n} lessons", { teacher: t(c.teacher), rating: num(c.rating, 1), n: c.lessons })}</p>
+                  <p className="sp-course__sub">{c.rating > 0 ? t("{teacher} · ★ {rating} · {n} lessons", { teacher: t(c.teacher), rating: num(c.rating, 1), n: c.lessons }) : t("{teacher} · New · {n} lessons", { teacher: t(c.teacher), n: c.lessons })}</p>
                   <div className="pp-course__foot">
                     <p className="pp-price"><strong>{price(c.price)}</strong>{c.oldPrice > 0 && <s>{price(c.oldPrice)}</s>}</p>
                     {has

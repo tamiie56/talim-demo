@@ -4,7 +4,7 @@ import Icon from "../../components/Icon.jsx";
 import Photo from "../../components/Photo.jsx";
 import CategoryArt from "../../components/CategoryArt.jsx";
 import { categories, getCategory } from "../../data/categories.js";
-import { courses } from "../../data/courses.js";
+import { useCourses } from "../../lib/catalog.js";
 import { photos } from "../../data/photos.js";
 import { useSession, updateSession } from "../../lib/session.js";
 import { useStudentData } from "../../lib/studentData.js";
@@ -100,7 +100,7 @@ function CourseTile({ course, progress, last }) {
           </>
         ) : (
           <>
-            <p className="sp-course__sub">{t(course.teacher)} · ★ {num(course.rating, 1)}</p>
+            <p className="sp-course__sub">{t(course.teacher)} · {course.rating > 0 ? `★ ${num(course.rating, 1)}` : t("New")}</p>
             <div className="sp-course__foot"><strong>{price(course.price)}</strong><Link to={`/courses/${course.id}`} className="sp-link sp-link--strong">{t("View details")}</Link></div>
           </>
         )}
@@ -164,6 +164,7 @@ function Prep({ slug }) {
 export default function Dashboard() {
   const user = useSession();
   const { t, cn, date } = useI18n();
+  const courses = useCourses();
   const { enrolled } = useStudentData();
   const notices = useNotices();
   const { requests } = useStudentLinks(user?.id);

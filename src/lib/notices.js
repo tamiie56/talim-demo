@@ -54,4 +54,5 @@ const GOES_TO = {
     "New lessons added": "/student/courses",
   },
 };
+GOES_TO.teacher = { "New enrollment": "/teacher/students" };
 export const noticeTarget = (n, role) => GOES_TO[role]?.[n.title] || `/${role}/notices`;

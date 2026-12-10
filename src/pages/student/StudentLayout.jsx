@@ -93,7 +93,7 @@ export default function StudentLayout() {
   const userId = user && !user.demo ? user.id : null;
   useEffect(() => { if (userId) touchActive(); }, [userId]); // lets the parent see "last active"
   if (!user) return <Navigate to="/" replace />; // not logged in: back to the public site
-  if (user.role === "parent") return <Navigate to={homeFor(user)} replace />;
+  if (user.role !== "student") return <Navigate to={homeFor(user)} replace />;
   const out = () => { logout(); navigate("/"); };
 
   return (

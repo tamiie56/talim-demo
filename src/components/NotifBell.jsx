@@ -14,7 +14,7 @@ export default function NotifBell({ to }) {
   const box = useRef(null);
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const role = useSession()?.role === "parent" ? "parent" : "student";
+  const role = useSession()?.role || "student";
   const openNotice = (n) => { markRead(n); setOpen(false); navigate(noticeTarget(n, role)); };
 
   useEffect(() => { setOpen(false); }, [pathname]);

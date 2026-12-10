@@ -1,11 +1,12 @@
 import { Link } from "react-router-dom";
-import { courses } from "../data/courses.js";
+import { useCourses } from "../lib/catalog.js";
 import Reveal from "./Reveal.jsx";
 import CourseCard from "./CourseCard.jsx";
 import { useI18n } from "../i18n/index.jsx";
 
 export default function FeaturedCourses() {
   const { t } = useI18n();
+  const courses = useCourses();
   const top = [...courses].sort((a, b) => b.students - a.students).slice(0, 6);
   return (
     <section className="featured">

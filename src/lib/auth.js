@@ -15,12 +15,13 @@ export function parseIdent(raw) {
   return null;
 }
 
-export async function signUp({ role, name, ident, password, classSlug, school }) {
-  if (role !== "student" && role !== "parent") return { error: "Choose student or parent." };
+export async function signUp({ role, name, ident, password, classSlug, school, subject }) {
+  if (role !== "student" && role !== "parent" && role !== "teacher") return { error: "Choose student, parent or teacher." };
   if (String(name || "").trim().length < 2) return { error: "Enter your full name." };
   if (!parseIdent(ident)) return { error: "Enter a valid email or Bangladeshi mobile number." };
   if (String(password || "").length < 6) return { error: "Password must be at least 6 characters." };
-  const res = await api("/signup", { body: { role, name, ident, password, classSlug, school } });
+  if (role === "teacher" && String(subject || "").trim().length < 2) return { error: "Enter the subject you teach." };
+  const res = await api("/signup", { body: { role, name, ident, password, classSlug, school, subject } });
   if (res.error) return { error: res.error };
   startSession(res.user);
   return { user: res.user };

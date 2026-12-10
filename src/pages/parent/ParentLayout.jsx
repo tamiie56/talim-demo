@@ -4,7 +4,7 @@ import Icon from "../../components/Icon.jsx";
 import PanelSidebar from "../../components/PanelSidebar.jsx";
 import LangSwitch from "../../components/LangSwitch.jsx";
 import NotifBell from "../../components/NotifBell.jsx";
-import { useSession, logout } from "../../lib/session.js";
+import { useSession, logout, homeFor } from "../../lib/session.js";
 import { useNotices } from "../../lib/notices.js";
 import "../../student.css";
 import "../../parent.css";
@@ -72,7 +72,7 @@ export default function ParentLayout() {
   const { t } = useI18n();
   const unread = useNotices().filter((n) => n.unread).length;
   if (!user) return <Navigate to="/" replace />;
-  if (user.role !== "parent") return <Navigate to="/student" replace />;
+  if (user.role !== "parent") return <Navigate to={homeFor(user)} replace />;
   const out = () => { logout(); navigate("/"); };
 
   return (

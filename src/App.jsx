@@ -14,6 +14,14 @@ import Report from "./pages/student/Report.jsx";
 import Family from "./pages/student/Family.jsx";
 import StudentNotices from "./pages/student/Notices.jsx";
 import TeacherAuth from "./pages/teacher/TeacherAuth.jsx";
+import TeacherLayout from "./pages/teacher/TeacherLayout.jsx";
+import TeacherOverview from "./pages/teacher/Overview.jsx";
+import TeacherCourses from "./pages/teacher/Courses.jsx";
+import TeacherStudents from "./pages/teacher/Students.jsx";
+import TeacherAnnounce from "./pages/teacher/Announce.jsx";
+import TeacherEarnings from "./pages/teacher/Earnings.jsx";
+import TeacherSettings from "./pages/teacher/Settings.jsx";
+import { loadCatalog } from "./lib/catalog.js";
 import ComingSoon from "./pages/student/ComingSoon.jsx";
 import ParentLayout from "./pages/parent/ParentLayout.jsx";
 import Overview from "./pages/parent/Overview.jsx";
@@ -40,7 +48,12 @@ function NotFound() {
 
 export default function App() {
   const { pathname } = useLocation();
-  const panel = pathname.startsWith("/student") || pathname.startsWith("/parent"); // the student and parent panels have their own top bar and footer
+  const panel = pathname.startsWith("/student") || pathname.startsWith("/parent") || (pathname.startsWith("/teacher") && !/^\/teacher\/(login|signup)\/?$/.test(pathname)); // the panels have their own top bar and footer
+  useEffect(() => { // the course list includes courses teachers made; keep it fresh
+    loadCatalog();
+    const id = setInterval(() => { if (document.visibilityState === "visible") loadCatalog(); }, 60000);
+    return () => clearInterval(id);
+  }, []);
   return (
     <>
       <Intro />
@@ -63,7 +76,15 @@ export default function App() {
             <Route path="books" element={<ComingSoon title="Free books" text="Free PDFs and e-books for your class will appear here." />} />
             <Route path="subscription" element={<ComingSoon title="Subscription" text="Your plans and payments will appear here once billing is added." />} />
           </Route>
-          <Route path="/teacher" element={<Navigate to="/teacher/login" replace />} />
+          <Route path="/teacher" element={<TeacherLayout />}>
+            <Route index element={<TeacherOverview />} />
+            <Route path="courses" element={<TeacherCourses />} />
+            <Route path="students" element={<TeacherStudents />} />
+            <Route path="announce" element={<TeacherAnnounce />} />
+            <Route path="earnings" element={<TeacherEarnings />} />
+            <Route path="notices" element={<Notices />} />
+            <Route path="settings" element={<TeacherSettings />} />
+          </Route>
           <Route path="/teacher/login" element={<TeacherAuth mode="login" />} />
           <Route path="/teacher/signup" element={<TeacherAuth mode="signup" />} />
           <Route path="/parent" element={<ParentLayout />}>

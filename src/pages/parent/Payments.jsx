@@ -1,10 +1,11 @@
 import { Link } from "react-router-dom";
 import { useFamily } from "../../lib/family.js";
-import { courses } from "../../data/courses.js";
+import { useCourses } from "../../lib/catalog.js";
 import { useI18n } from "../../i18n/index.jsx";
 
 export default function Payments() {
   const { t, num, price, date } = useI18n();
+  const courses = useCourses();
   const { children, purchases } = useFamily();
   const spent = purchases.reduce((a, p) => a + p.price, 0);
 

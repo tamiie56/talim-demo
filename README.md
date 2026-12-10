@@ -22,3 +22,6 @@ Sign-up, login, parent <-> student links, purchases and notices are handled by a
 - Passwords are hashed with scrypt on the server. The login lives in an HttpOnly cookie.
 - Login/signup rate limits are stored in the database, so they hold across serverless instances.
 - Tables are defined in `server/schema.js`; the pages only talk to `src/lib/api.js`.
+
+### Teacher panel
+Teachers sign up at `/teacher/signup` (name, email or phone, subject, password) and log in at `/teacher/login`. The panel (`/teacher`) has: dashboard, **My courses** (add / edit / delete; courses show on the public course list and parents can buy them), **Students** (who joined), **Announcements** (a notice to everyone who joined a course), **Earnings** (sales of their courses) and Notices / Settings. Teacher data lives in the `users` and `teacher_courses` tables; an existing database is upgraded automatically on the first request.

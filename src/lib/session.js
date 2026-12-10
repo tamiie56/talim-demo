@@ -35,7 +35,7 @@ const subscribe = (cb) => {
   return () => { listeners.delete(cb); window.removeEventListener("storage", onStorage); };
 };
 
-const profileOf = (u) => ({ role: u.role, id: u.id, name: u.name, classSlug: u.classSlug, school: u.school || "", phone: u.phone || "", ident: u.ident, identType: u.identType, code: u.code, prefs: u.prefs });
+const profileOf = (u) => ({ role: u.role, id: u.id, name: u.name, classSlug: u.classSlug, school: u.school || "", phone: u.phone || "", subject: u.subject || "", ident: u.ident, identType: u.identType, code: u.code, prefs: u.prefs });
 
 export function useSession() {
   const s = useSyncExternalStore(subscribe, () => cache, () => null);
@@ -58,7 +58,7 @@ export const getSession = () => cache;
 export const startSession = (user) => commit(profileOf(user));
 export const loginAsStudent = () => commit({ role: "student", demo: true, id: "demo-student", ...demoStudent });
 export const loginAsParent = () => commit({ role: "parent", demo: true, id: "demo-parent", ...demoParent });
-export const homeFor = (user) => (user?.role === "parent" ? "/parent" : "/student");
+export const homeFor = (user) => (user?.role === "parent" ? "/parent" : user?.role === "teacher" ? "/teacher" : "/student");
 export const updateSession = (patch) => {
   if (!cache) return;
   if (cache.demo) { commit({ ...cache, ...patch }); return; }
