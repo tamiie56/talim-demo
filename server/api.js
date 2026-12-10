@@ -71,7 +71,27 @@ const homeworkRow = (r) => ({ id: r.id, courseId: r.course_id, title: r.title, d
 const noteRowOf = (r) => ({ id: r.id, courseId: r.course_id, title: r.title, body: r.body || "", link: r.link || "", createdAt: iso(r.created_at) });
 const attendanceRow = (r) => ({ sessionId: r.session_id, studentId: r.student_id, status: r.status });
 const submissionRow = (r) => ({ homeworkId: r.homework_id, studentId: r.student_id, note: r.note || "", submittedAt: iso(r.submitted_at) });
-const EMPTY_CONTENT = { sessions: [], attendance: [], homework: [], submissions: [], notes: [] };
+const fileRow = (r) => ({ id: r.id, homeworkId: r.homework_id, studentId: r.student_id || null, name: r.name, mime: r.mime, size: Number(r.size), createdAt: iso(r.created_at) });
+const EMPTY_CONTENT = { sessions: [], attendance: [], homework: [], submissions: [], notes: [], files: [] };
+
+const MAX_FILE = 4 * 1024 * 1024; // Vercel allows request bodies up to 4.5 MB
+const MAX_FILES_EACH = 5; // per homework: the teacher's, and each student's
+// what the file really is (never trust the name or the browser): photos and PDF only
+function sniff(b) {
+  const at = (i, s) => b.length >= i + s.length && b.subarray(i, i + s.length).toString("latin1") === s;
+  if (at(0, "%PDF-")) return "application/pdf";
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (b.length > 8 && b[0] === 0x89 && at(1, "PNG\r\n\x1a\n")) return "image/png";
+  if (at(0, "RIFF") && at(8, "WEBP")) return "image/webp";
+  if (at(0, "GIF8")) return "image/gif";
+  return null;
+}
+const cleanFileName = (raw, mime) => {
+  let n = "";
+  try { n = decodeURIComponent(String(raw || "")); } catch (e) { n = String(raw || ""); }
+  n = n.split(/[\\/]/).pop().replace(/[\u0000-\u001f"<>|:*?]/g, "").trim().slice(0, 100);
+  return n || `file.${mime === "application/pdf" ? "pdf" : mime.split("/")[1]}`;
+};
 const noticeRow = (r) => ({ id: r.id, userId: r.user_id, iso: iso(r.created_at), read: r.read, title: r.title, body: r.body, vars: r.vars || undefined });
 
 // what other people may see of a user
@@ -86,7 +106,7 @@ const ROLE_NAMES = { student: "student", parent: "parent", teacher: "teacher" };
 // ---------- routes ----------
 export function createApi({ query }) {
   const routes = new Map();
-  const route = (method, p, opts, fn) => routes.set(`${method} ${p}`, { fn: fn || opts, auth: fn ? opts.auth !== false : true, role: fn ? opts.role : undefined });
+  const route = (method, p, opts, fn) => routes.set(`${method} ${p}`, { fn: fn || opts, auth: fn ? opts.auth !== false : true, role: fn ? opts.role : undefined, raw: fn ? opts.raw === true : false });
 
   // create the tables the first time (one cheap check per cold start afterwards)
   let ready = null;
@@ -128,14 +148,15 @@ export function createApi({ query }) {
   async function contentFor(courseIds, studentIds, withNotes) {
     if (!courseIds.length) return EMPTY_CONTENT;
     const who = studentIds ? [courseIds, studentIds] : [courseIds];
-    const [sessions, homework, notes, attendance, submissions] = await Promise.all([
+    const [sessions, homework, notes, attendance, submissions, files] = await Promise.all([
       query("SELECT * FROM course_sessions WHERE course_id = ANY($1::text[]) ORDER BY starts_at", [courseIds]),
       query("SELECT * FROM homework WHERE course_id = ANY($1::text[]) ORDER BY due_at", [courseIds]),
       withNotes ? query("SELECT * FROM lecture_notes WHERE course_id = ANY($1::text[]) ORDER BY seq DESC", [courseIds]) : [],
       query(`SELECT a.* FROM attendance a JOIN course_sessions s ON s.id = a.session_id WHERE s.course_id = ANY($1::text[])${studentIds ? " AND a.student_id = ANY($2::text[])" : ""}`, who),
       query(`SELECT x.* FROM homework_submissions x JOIN homework h ON h.id = x.homework_id WHERE h.course_id = ANY($1::text[])${studentIds ? " AND x.student_id = ANY($2::text[])" : ""}`, who),
+      query(`SELECT f.id, f.homework_id, f.student_id, f.name, f.mime, f.size, f.created_at FROM homework_files f JOIN homework h ON h.id = f.homework_id WHERE h.course_id = ANY($1::text[])${studentIds ? " AND (f.student_id IS NULL OR f.student_id = ANY($2::text[]))" : ""} ORDER BY f.created_at`, who),
     ]);
-    return { sessions: sessions.map(sessionRow), homework: homework.map(homeworkRow), notes: notes.map(noteRowOf), attendance: attendance.map(attendanceRow), submissions: submissions.map(submissionRow) };
+    return { sessions: sessions.map(sessionRow), homework: homework.map(homeworkRow), notes: notes.map(noteRowOf), attendance: attendance.map(attendanceRow), submissions: submissions.map(submissionRow), files: files.map(fileRow) };
   }
 
   async function teacherState(me) {
@@ -578,9 +599,10 @@ export function createApi({ query }) {
     const details = String(body.details ?? "").trim().slice(0, 2000);
     const dueAt = dateIn(body.dueAt, "Pick the last date for this homework.");
     await limitOf("homework", course.id, 300);
-    await query("INSERT INTO homework (id, course_id, title, details, due_at) VALUES ($1,$2,$3,$4,$5)", [newId("hw"), course.id, title, details, dueAt]);
+    const id = newId("hw");
+    await query("INSERT INTO homework (id, course_id, title, details, due_at) VALUES ($1,$2,$3,$4,$5)", [id, course.id, title, details, dueAt]);
     await notifyBuyers(course, { title: "New homework", body: "{title} in {course}.", vars: { title } });
-    return { ok: true };
+    return { ok: true, id };
   });
   route("POST", "/teacher/homework/delete", { role: "teacher" }, async ({ user, body }) => {
     const id = String(body.id ?? "");
@@ -621,6 +643,61 @@ export function createApi({ query }) {
     return { ok: true };
   });
 
+
+  // ----- photos and PDFs on homework -----
+  // upload: the file itself is the request body; POST /api/files/upload?homeworkId=...  (teacher: an attachment, student: a hand-in)
+  route("POST", "/files/upload", { raw: true }, async ({ user, raw, query: q, req }) => {
+    if (user.role !== "teacher" && user.role !== "student") fail(403, "Not allowed.");
+    if (!(await allow(`upload|${user.id}`, 60, 3600e3))) fail(429, "Too many uploads. Please wait a while and try again.");
+    const hw = (await query("SELECT h.id, c.teacher_id, c.id AS course_id FROM homework h JOIN teacher_courses c ON c.id = h.course_id WHERE h.id = $1", [q.get("homeworkId") || ""]))[0];
+    if (!hw) fail(404, "This homework was not found.");
+    let studentId = null;
+    if (user.role === "teacher") { if (hw.teacher_id !== user.id) fail(404, "This homework was not found."); }
+    else {
+      if (!(await query("SELECT 1 FROM purchases WHERE student_id = $1 AND course_id = $2", [user.id, hw.course_id])).length) fail(403, "You can only hand in homework of a course you joined.");
+      studentId = user.id;
+    }
+    if (!raw || !raw.length) fail(400, "Choose a file.");
+    if (raw.length > MAX_FILE) fail(413, "File must be 4 MB or smaller.");
+    const mime = sniff(raw);
+    if (!mime) fail(400, "Only photos (JPG, PNG, WebP) and PDF files can be uploaded.");
+    const have = (await query("SELECT count(*)::int AS n FROM homework_files WHERE homework_id = $1 AND student_id IS NOT DISTINCT FROM $2", [hw.id, studentId]))[0].n;
+    if (have >= MAX_FILES_EACH) fail(400, "You can add up to 5 files. Remove one first.");
+    const name = cleanFileName(req.headers["x-file-name"], mime);
+    const [row] = await query(
+      "INSERT INTO homework_files (id, homework_id, student_id, uploader_id, name, mime, size, data) VALUES ($1,$2,$3,$4,$5,$6,$7,decode($8,'base64')) RETURNING id, homework_id, student_id, name, mime, size, created_at",
+      [newId("hf"), hw.id, studentId, user.id, name, mime, raw.length, raw.toString("base64")],
+    );
+    if (studentId) await query("INSERT INTO homework_submissions (homework_id, student_id) VALUES ($1,$2) ON CONFLICT (homework_id, student_id) DO NOTHING", [hw.id, studentId]); // a hand-in with only files still counts
+    return { ok: true, file: fileRow(row) };
+  });
+
+  route("POST", "/files/delete", async ({ user, body }) => {
+    const done = await query("DELETE FROM homework_files WHERE id = $1 AND uploader_id = $2 RETURNING id", [String(body.id ?? ""), user.id]);
+    if (!done.length) fail(404, "Not found.");
+    return { ok: true };
+  });
+
+  // who may open a file: its teacher; a student who joined the course (the teacher's files, and their own hand-ins); a parent of such a student
+  async function serveFile(req, res, user, id) {
+    const f = (await query(
+      "SELECT f.id, f.student_id, f.name, f.mime, f.size, h.course_id, c.teacher_id FROM homework_files f JOIN homework h ON h.id = f.homework_id JOIN teacher_courses c ON c.id = h.course_id WHERE f.id = $1", [id],
+    ))[0];
+    let allowed = false;
+    if (f) {
+      if (user.role === "teacher") allowed = f.teacher_id === user.id;
+      else if (user.role === "student") allowed = (f.student_id === null || f.student_id === user.id) && (await query("SELECT 1 FROM purchases WHERE student_id = $1 AND course_id = $2", [user.id, f.course_id])).length > 0;
+      else if (user.role === "parent") allowed = (await query("SELECT 1 FROM links l JOIN purchases p ON p.student_id = l.student_id AND p.course_id = $2 WHERE l.parent_id = $1 AND ($3::text IS NULL OR l.student_id = $3)", [user.id, f.course_id, f.student_id])).length > 0;
+    }
+    if (!allowed) fail(404, "Not found.");
+    const data = Buffer.from((await query("SELECT encode(data, 'base64') AS b FROM homework_files WHERE id = $1", [id]))[0].b, "base64");
+    res.writeHead(200, {
+      "Content-Type": f.mime, "Content-Length": data.length, "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff",
+      "Content-Disposition": `inline; filename*=UTF-8''${encodeURIComponent(f.name)}`,
+    });
+    res.end(data);
+  }
+
   route("POST", "/notices/read", async ({ user, body }) => {
     if (typeof body.id === "string" && body.id) await query("UPDATE notices SET read = true WHERE user_id = $1 AND id = $2", [user.id, body.id]); // one notice
     else await query("UPDATE notices SET read = true WHERE user_id = $1 AND read = false", [user.id]); // all of them
@@ -647,6 +724,19 @@ export function createApi({ query }) {
       req.on("error", reject);
     });
   };
+  // a file sent as the raw request body
+  const readRaw = async (req) => {
+    if (Number(req.headers["content-length"] || 0) > MAX_FILE + 1024) throw new HttpError(413, "File must be 4 MB or smaller.");
+    const b = req.body; // Vercel has already read it
+    if (Buffer.isBuffer(b)) return b;
+    if (b !== undefined && b !== null) throw new HttpError(400, "Something went wrong. Please try again.");
+    return new Promise((resolve, reject) => {
+      let size = 0; const chunks = [];
+      req.on("data", (c) => { size += c.length; if (size > MAX_FILE + 1024) { reject(new HttpError(413, "File must be 4 MB or smaller.")); req.destroy(); } else chunks.push(c); });
+      req.on("end", () => resolve(Buffer.concat(chunks)));
+      req.on("error", reject);
+    });
+  };
   const send = (res, status, obj) => {
     const data = JSON.stringify(obj);
     res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Content-Length": Buffer.byteLength(data) });
@@ -658,18 +748,25 @@ export function createApi({ query }) {
     const url = new URL(req.url, "http://localhost");
     if (!url.pathname.startsWith("/api/")) return false;
     try {
-      const r = routes.get(`${req.method} ${url.pathname.slice(4)}`);
-      if (!r) fail(404, "Not found.");
+      const fileId = req.method === "GET" && url.pathname.startsWith("/api/files/") ? decodeURIComponent(url.pathname.slice(11)) : "";
+      const r = fileId ? null : routes.get(`${req.method} ${url.pathname.slice(4)}`);
+      if (!r && !fileId) fail(404, "Not found.");
       if (req.method !== "GET") { // block other websites from posting to the API with the visitor's cookie
         const origin = req.headers.origin;
         if (origin && new URL(origin).host !== req.headers.host) fail(403, "Not allowed.");
       }
       await ensureSchema();
       const user = await userOf(req);
+      if (fileId) {
+        if (!user) fail(401, "Please log in again.");
+        await serveFile(req, res, user, fileId);
+        return true;
+      }
       if (r.auth && !user) fail(401, "Please log in again.");
       if (r.role && user.role !== r.role) fail(403, "Not allowed.");
-      const body = req.method === "GET" ? {} : await readBody(req);
-      send(res, 200, await r.fn({ req, res, user, body }));
+      const raw = r.raw ? await readRaw(req) : null;
+      const body = r.raw || req.method === "GET" ? {} : await readBody(req);
+      send(res, 200, await r.fn({ req, res, user, body, raw, query: url.searchParams }));
     } catch (e) {
       if (e instanceof HttpError) return send(res, e.status, { error: e.message }), true;
       console.error("[talim] error:", e);

@@ -29,7 +29,7 @@ Teachers sign up at `/teacher/signup` (name, email or phone, subject, password) 
 ### Inside a teacher's course
 Open a course in the teacher panel (**My courses → Open**) to manage:
 - **Classes:** schedule live classes (date, time, optional Meet/Zoom link) and take **attendance** (present / late / absent). Recorded video lessons are marked "Coming soon".
-- **Homework:** set a last date; students hand in with a note, the teacher sees who has and has not.
+- **Homework:** set a last date and attach photos/PDFs (up to 5 files, 4 MB each). Students hand in with a note and their own photos/PDFs; the teacher sees who has and has not, and opens each file. Photos are shrunk in the browser before upload. Files are stored in the Neon database (`homework_files`), so keep an eye on the 0.5 GB free storage; only the teacher, the students of that course and the linked parents can open them.
 - **Lecture notes:** text and/or a link to a PDF or document (files are linked, not uploaded).
 - **Students:** attendance % and homework count per student.
 

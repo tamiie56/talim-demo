@@ -4,7 +4,8 @@ import Icon from "../../components/Icon.jsx";
 import { useSession } from "../../lib/session.js";
 import { useDb } from "../../lib/db.js";
 import { useCourses } from "../../lib/catalog.js";
-import { useContent, upcoming, past, attendanceStats, homeworkState, submitHomework } from "../../lib/courseContent.js";
+import { useContent, upcoming, past, attendanceStats, homeworkState, submitHomework, uploadFiles, deleteFile, filesOf, MAX_FILES } from "../../lib/courseContent.js";
+import { FileList, FilePicker } from "../../components/FileBits.jsx";
 import "../../parent.css";
 import "../../teacher.css";
 import { useI18n } from "../../i18n/index.jsx";
@@ -58,20 +59,28 @@ function Classes({ sessions, marks }) {
 
 function HomeworkItem({ hw, sub }) {
   const { t, datetime } = useI18n();
+  const user = useSession();
+  const content = useContent();
   const [note, setNote] = useState(sub?.note || "");
+  const [files, setFiles] = useState([]);
   const [edit, setEdit] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const state = homeworkState(hw, sub);
   const label = { done: "Handed in", late: "Handed in late", overdue: "Overdue", pending: "To do" }[state];
   const cls = { done: "is-green", late: "is-amber", overdue: "is-red", pending: "" }[state];
+  const fromTeacher = filesOf(content.files, hw.id, null);
+  const mine = filesOf(content.files, hw.id, user.id);
 
   const send = async (e) => {
     e.preventDefault();
     setBusy(true); setErr("");
     const res = await submitHomework(hw.id, note);
-    setBusy(false);
-    if (res.error) setErr(res.error); else setEdit(false);
+    if (res.error) { setBusy(false); setErr(res.error); return; }
+    const up = files.length ? await uploadFiles(hw.id, files) : { errors: [] };
+    setBusy(false); setFiles([]);
+    if (up.errors.length) setErr(t("Handed in, but these files were not uploaded: {names}", { names: up.errors.map((x) => `${x.name} (${t(x.error)})`).join(", ") }));
+    else setEdit(false);
   };
 
   return (
@@ -84,18 +93,25 @@ function HomeworkItem({ hw, sub }) {
         </div>
         <span className={`tp-pill ${cls}`}>{t(label)}</span>
       </div>
+      {fromTeacher.length > 0 && <div className="tp-field"><span>{t("From your teacher")}</span><FileList files={fromTeacher} /></div>}
       {sub && !edit && (
         <div className="tp-handed">
           <small>{t("You handed this in on {when}.", { when: datetime(sub.submittedAt) })}</small>
           {sub.note && <p className="tp-details">{sub.note}</p>}
+          <FileList files={mine} />
           <button className="btn btn--ghost sp-btn-sm" onClick={() => setEdit(true)}>{t("Change")}</button>
         </div>
       )}
       {(!sub || edit) && (
         <form className="pp-form tp-form" onSubmit={send}>
           <label>{t("Your answer or note")} <small>{t("Optional. Write what you did, or add a link to your work.")}</small><textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} maxLength={1000} /></label>
-          {err && <p className="am__err" role="alert">{t(err)}</p>}
-          <div className="pp-form__row"><button className="btn btn--primary sp-btn-sm" type="submit" disabled={busy}>{sub ? t("Update") : t("Hand in")}</button></div>
+          <div className="tp-field">
+            <span>{t("Photos or PDF of your work")} <small>{t("Up to 5 files, 4 MB each.")}</small></span>
+            <FileList files={mine} onDelete={(file) => deleteFile(file.id)} />
+            <FilePicker files={files} setFiles={setFiles} room={MAX_FILES - mine.length} onError={setErr} />
+          </div>
+          {err && <p className="am__err" role="alert">{err}</p>}
+          <div className="pp-form__row"><button className="btn btn--primary sp-btn-sm" type="submit" disabled={busy}>{busy && files.length ? t("Uploading…") : sub ? t("Update") : t("Hand in")}</button></div>
         </form>
       )}
     </li>

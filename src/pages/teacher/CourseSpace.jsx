@@ -4,7 +4,8 @@ import Icon from "../../components/Icon.jsx";
 import Modal from "../parent/Modal.jsx";
 import { Avatar } from "../parent/shared.jsx";
 import { useTeacher } from "../../lib/teacher.js";
-import { useContent, upcoming, past, attendanceStats, homeworkState, addSession, deleteSession, saveAttendance, addHomework, deleteHomework, addNote, deleteNote, toIso } from "../../lib/courseContent.js";
+import { useContent, upcoming, past, attendanceStats, addSession, deleteSession, saveAttendance, addHomework, deleteHomework, addNote, deleteNote, toIso, uploadFiles, deleteFile, filesOf, MAX_FILES } from "../../lib/courseContent.js";
+import { FileList, FilePicker } from "../../components/FileBits.jsx";
 import { useI18n } from "../../i18n/index.jsx";
 
 const TABS = [["classes", "Classes"], ["homework", "Homework"], ["notes", "Lecture notes"], ["students", "Students"]];
@@ -140,27 +141,65 @@ function ClassesTab({ course, students }) {
 }
 
 /* ---------------- homework ---------------- */
+// add more files to a homework that is already given
+function AddFiles({ homeworkId, have }) {
+  const { t } = useI18n();
+  const [files, setFiles] = useState([]);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (have >= MAX_FILES) return null;
+  const upload = async () => {
+    setBusy(true); setErr("");
+    const { errors } = await uploadFiles(homeworkId, files);
+    setBusy(false); setFiles([]);
+    if (errors.length) setErr(errors.map((x) => `${x.name}: ${t(x.error)}`).join(" · "));
+  };
+  return (
+    <div className="tp-addfiles">
+      <FilePicker files={files} setFiles={setFiles} room={MAX_FILES - have} onError={setErr} />
+      {files.length > 0 && <button type="button" className="btn btn--primary sp-btn-sm" onClick={upload} disabled={busy}>{t("Upload")}</button>}
+      {err && <p className="am__err" role="alert">{err}</p>}
+    </div>
+  );
+}
+
 function HomeworkTab({ course, students }) {
   const { t, datetime, num } = useI18n();
   const content = useContent();
   const list = content.homework.filter((h) => h.courseId === course.id).sort((a, b) => new Date(b.dueAt) - new Date(a.dueAt));
-  const [f, setF] = useState({ title: "", details: "", dueAt: "" });
+  const BLANK = { title: "", details: "", dueAt: "" };
+  const [f, setF] = useState(BLANK);
+  const [files, setFiles] = useState([]);
   const [openId, setOpenId] = useState(null);
-  const { err, busy, run } = useSubmit(() => addHomework({ courseId: course.id, title: f.title, details: f.details, dueAt: toIso(f.dueAt) }), () => setF({ title: "", details: "", dueAt: "" }));
+  const [err, setErr] = useState("");
+  const [warn, setWarn] = useState("");
+  const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true); setErr(""); setWarn("");
+    const res = await addHomework({ courseId: course.id, title: f.title, details: f.details, dueAt: toIso(f.dueAt) });
+    if (res.error) { setBusy(false); setErr(res.error); return; }
+    const up = files.length ? await uploadFiles(res.id, files) : { errors: [] };
+    setBusy(false); setF(BLANK); setFiles([]);
+    if (up.errors.length) setWarn(t("Homework saved, but these files were not uploaded: {names}", { names: up.errors.map((x) => `${x.name} (${t(x.error)})`).join(", ") }));
+  };
 
   return (
     <>
       <section className="sp-card">
         <h3>{t("Give homework")}</h3>
-        <form className="pp-form tp-form" onSubmit={run} noValidate>
+        <form className="pp-form tp-form" onSubmit={submit} noValidate>
           <div className="tp-two">
             <label>{t("Homework title")}<input value={f.title} onChange={set("title")} maxLength={100} placeholder={t("e.g. Chapter 1 problems")} /></label>
             <label>{t("Last date")}<input type="datetime-local" value={f.dueAt} onChange={set("dueAt")} /></label>
           </div>
           <label>{t("Details")}<textarea rows={3} value={f.details} onChange={set("details")} maxLength={2000} placeholder={t("What should students do?")} /></label>
+          <div className="tp-field"><span>{t("Photos or PDF")} <small>{t("Optional. Up to 5 files, 4 MB each.")}</small></span><FilePicker files={files} setFiles={setFiles} onError={setErr} /></div>
           {err && <p className="am__err" role="alert">{t(err)}</p>}
-          <div className="pp-form__row"><button className="btn btn--primary" type="submit" disabled={busy}>{t("Give homework")}</button></div>
+          {warn && <p className="am__err" role="alert">{warn}</p>}
+          <div className="pp-form__row"><button className="btn btn--primary" type="submit" disabled={busy}>{busy && files.length ? t("Uploading…") : t("Give homework")}</button></div>
         </form>
       </section>
 
@@ -170,7 +209,7 @@ function HomeworkTab({ course, students }) {
           <ul className="tp-items">
             {list.map((h) => {
               const subs = content.submissions.filter((x) => x.homeworkId === h.id);
-              const doneIds = new Set(subs.map((x) => x.studentId));
+              const mine = filesOf(content.files, h.id, null);
               return (
                 <li key={h.id} className="tp-item tp-item--col">
                   <div className="tp-item__row">
@@ -184,16 +223,20 @@ function HomeworkTab({ course, students }) {
                       <ConfirmButton label={t("Delete")} onConfirm={() => deleteHomework(h.id)} />
                     </div>
                   </div>
+                  <FileList files={mine} onDelete={(file) => deleteFile(file.id)} />
+                  <AddFiles homeworkId={h.id} have={mine.length} />
                   {openId === h.id && (
                     <ul className="tp-subs">
                       {students.length === 0 && <li><small>{t("No student has joined this course yet.")}</small></li>}
                       {students.map((s) => {
                         const sub = subs.find((x) => x.studentId === s.user.id);
+                        const theirs = filesOf(content.files, h.id, s.user.id);
                         return (
                           <li key={s.user.id}>
                             <span>{t(s.user.name)}</span>
-                            {sub ? <span className="tp-pill is-green">{t("Handed in")} · {datetime(sub.submittedAt)}</span> : <span className={`tp-pill ${doneIds.has(s.user.id) ? "" : "is-amber"}`}>{t("Not yet")}</span>}
+                            {sub ? <span className="tp-pill is-green">{t("Handed in")} · {datetime(sub.submittedAt)}</span> : <span className="tp-pill is-amber">{t("Not yet")}</span>}
                             {sub?.note && <p className="tp-details">{sub.note}</p>}
+                            {theirs.length > 0 && <div className="tp-subs__files"><FileList files={theirs} /></div>}
                           </li>
                         );
                       })}
