@@ -56,7 +56,7 @@ export default function Overview() {
                 {courses.slice(0, 5).map((c) => (
                   <div key={c.id}>
                     <span><Link to={`/courses/${c.id}`}>{t(c.title)}</Link> <small>{cn(c.category)}</small></span>
-                    <small>{t("{n} students", { n: num(c.students) })}</small>
+                    <small>{t(c.students === 1 ? "{n} student" : "{n} students", { n: num(c.students) })}</small>
                     <strong>{`৳${num(c.revenue)}`}</strong>
                   </div>
                 ))}

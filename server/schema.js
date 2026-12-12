@@ -1,5 +1,5 @@
 // Database tables. Created automatically the first time the API runs (see ensureSchema in api.js).
-export const LAST_TABLE = "homework_links"; // created last: if it exists, everything before it does too
+export const LAST_TABLE = "course_videos"; // created last: if it exists, everything before it does too
 
 export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -152,8 +152,7 @@ export const SCHEMA = [
   )`,
   `CREATE INDEX IF NOT EXISTS homework_files_hw_idx ON homework_files(homework_id)`,
   // links on homework (Google Drive, YouTube, any website): the teacher's (student_id is null) and what students hand in.
-  // Created last, so an existing database that only has the tables above gets this one too.
-  `CREATE TABLE IF NOT EXISTS ${LAST_TABLE} (
+  `CREATE TABLE IF NOT EXISTS homework_links (
     id text PRIMARY KEY,
     homework_id text NOT NULL REFERENCES homework(id) ON DELETE CASCADE,
     student_id text REFERENCES users(id) ON DELETE CASCADE,
@@ -163,4 +162,16 @@ export const SCHEMA = [
     created_at timestamptz NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS homework_links_hw_idx ON homework_links(homework_id)`,
+  // recorded video lessons: the teacher adds a link (YouTube, Google Drive, Vimeo ...) and students watch it inside the course.
+  // Created last, so an existing database that only has the tables above gets this one too.
+  `CREATE TABLE IF NOT EXISTS ${LAST_TABLE} (
+    seq bigserial,
+    id text PRIMARY KEY,
+    course_id text NOT NULL REFERENCES teacher_courses(id) ON DELETE CASCADE,
+    title text NOT NULL,
+    details text NOT NULL DEFAULT '',
+    url text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS course_videos_course_idx ON course_videos(course_id)`,
 ];

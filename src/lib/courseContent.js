@@ -35,6 +35,9 @@ export const updateHomework = (b) => act("/teacher/homework/update", b); // { id
 export const deleteHomework = (id) => act("/teacher/homework/delete", { id });
 export const addNote = (b) => act("/teacher/notes", b);
 export const deleteNote = (id) => act("/teacher/notes/delete", { id });
+export const addVideo = (b) => act("/teacher/videos", b); // { courseId, title, details, url }
+export const updateVideo = (b) => act("/teacher/videos/update", b); // { id, title, details, url }
+export const deleteVideo = (id) => act("/teacher/videos/delete", { id });
 export const submitHomework = (homeworkId, note) => act("/student/homework/submit", { homeworkId, note });
 
 // <input type="datetime-local"> gives local time without a zone; the server wants an ISO time
@@ -68,6 +71,27 @@ export function cleanUrl(raw) {
   if (!x) return "";
   if (!/^[a-z][a-z0-9+.-]*:/i.test(x)) x = `https://${x}`;
   return /^https?:\/\/[^\s]+\.[^\s]+$/i.test(x) ? x : "";
+}
+// A video link that can play inside the page: { src, thumb } for YouTube, Vimeo and Google Drive; null for any other website
+// (those open in a new tab). Only these hosts are ever put in an iframe.
+export function videoEmbed(url) {
+  let u;
+  try { u = new URL(url); } catch (e) { return null; }
+  const host = u.hostname.replace(/^www\.|^m\./, "");
+  const clean = (x) => (/^[\w-]{6,20}$/.test(x || "") ? x : "");
+  if (host === "youtu.be" || host === "youtube.com" || host === "youtube-nocookie.com") {
+    const id = clean(host === "youtu.be" ? u.pathname.split("/")[1] : u.searchParams.get("v") || (u.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]+)/) || [])[1]);
+    if (id) return { src: `https://www.youtube-nocookie.com/embed/${id}?rel=0`, thumb: `https://i.ytimg.com/vi/${id}/mqdefault.jpg` };
+  }
+  if (host === "vimeo.com") {
+    const id = (u.pathname.match(/\/(\d{6,12})/) || [])[1];
+    if (id) return { src: `https://player.vimeo.com/video/${id}`, thumb: "" };
+  }
+  if (host === "drive.google.com") {
+    const id = clean((u.pathname.match(/\/file\/d\/([\w-]+)/) || [])[1] || u.searchParams.get("id"));
+    if (id) return { src: `https://drive.google.com/file/d/${id}/preview`, thumb: "" };
+  }
+  return null;
 }
 export const hostOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch (e) { return url; } };
 

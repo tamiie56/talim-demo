@@ -37,7 +37,7 @@ export default function Announce() {
           <form className="pp-form tp-form" onSubmit={submit} noValidate>
             <label>{t("Send to")}
               <select value={course.id} onChange={(e) => { setCourseId(e.target.value); setSent(null); }}>
-                {courses.map((c) => <option key={c.id} value={c.id}>{t("{title} ({n} students)", { title: t(c.title), n: num(c.students) })}</option>)}
+                {courses.map((c) => <option key={c.id} value={c.id}>{t(c.students === 1 ? "{title} ({n} student)" : "{title} ({n} students)", { title: t(c.title), n: num(c.students) })}</option>)}
               </select>
             </label>
             <label>{t("Title")}<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} placeholder={t("e.g. Live class tonight")} /></label>
@@ -46,7 +46,7 @@ export default function Announce() {
             {err && <p className="am__err" role="alert">{t(err)}</p>}
             <div className="pp-form__row">
               <button className="btn btn--primary" type="submit" disabled={busy}>{t("Send announcement")}</button>
-              {sent !== null && <span className="pp-saved"><Icon name="check" size={16} /> {t("Sent to {n} students", { n: num(sent) })}</span>}
+              {sent !== null && <span className="pp-saved"><Icon name="check" size={16} /> {t(sent === 1 ? "Sent to {n} student" : "Sent to {n} students", { n: num(sent) })}</span>}
             </div>
           </form>
         </section>

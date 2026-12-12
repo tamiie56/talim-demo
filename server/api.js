@@ -73,7 +73,8 @@ const attendanceRow = (r) => ({ sessionId: r.session_id, studentId: r.student_id
 const submissionRow = (r) => ({ homeworkId: r.homework_id, studentId: r.student_id, note: r.note || "", submittedAt: iso(r.submitted_at) });
 const fileRow = (r) => ({ id: r.id, homeworkId: r.homework_id, studentId: r.student_id || null, name: r.name, mime: r.mime, size: Number(r.size), createdAt: iso(r.created_at) });
 const linkOfRow = (r) => ({ id: r.id, homeworkId: r.homework_id, studentId: r.student_id || null, url: r.url, title: r.title || "", createdAt: iso(r.created_at) });
-const EMPTY_CONTENT = { sessions: [], attendance: [], homework: [], submissions: [], notes: [], files: [], links: [] };
+const videoRow = (r) => ({ id: r.id, courseId: r.course_id, title: r.title, details: r.details || "", url: r.url, createdAt: iso(r.created_at) });
+const EMPTY_CONTENT = { sessions: [], attendance: [], homework: [], submissions: [], notes: [], files: [], links: [], videos: [] };
 
 const MAX_FILE = 4 * 1024 * 1024; // Vercel allows request bodies up to 4.5 MB. Bigger files go in as a link (Google Drive etc.)
 const MAX_FILES_EACH = 5; // per homework: the teacher's, and each student's
@@ -175,7 +176,7 @@ export function createApi({ query }) {
   async function contentFor(courseIds, studentIds, withNotes) {
     if (!courseIds.length) return EMPTY_CONTENT;
     const who = studentIds ? [courseIds, studentIds] : [courseIds];
-    const [sessions, homework, notes, attendance, submissions, files, links] = await Promise.all([
+    const [sessions, homework, notes, attendance, submissions, files, links, videos] = await Promise.all([
       query("SELECT * FROM course_sessions WHERE course_id = ANY($1::text[]) ORDER BY starts_at", [courseIds]),
       query("SELECT * FROM homework WHERE course_id = ANY($1::text[]) ORDER BY due_at", [courseIds]),
       withNotes ? query("SELECT * FROM lecture_notes WHERE course_id = ANY($1::text[]) ORDER BY seq DESC", [courseIds]) : [],
@@ -183,8 +184,9 @@ export function createApi({ query }) {
       query(`SELECT x.* FROM homework_submissions x JOIN homework h ON h.id = x.homework_id WHERE h.course_id = ANY($1::text[])${studentIds ? " AND x.student_id = ANY($2::text[])" : ""}`, who),
       query(`SELECT f.id, f.homework_id, f.student_id, f.name, f.mime, f.size, f.created_at FROM homework_files f JOIN homework h ON h.id = f.homework_id WHERE h.course_id = ANY($1::text[])${studentIds ? " AND (f.student_id IS NULL OR f.student_id = ANY($2::text[]))" : ""} ORDER BY f.created_at`, who),
       query(`SELECT l.* FROM homework_links l JOIN homework h ON h.id = l.homework_id WHERE h.course_id = ANY($1::text[])${studentIds ? " AND (l.student_id IS NULL OR l.student_id = ANY($2::text[]))" : ""} ORDER BY l.created_at`, who),
+      withNotes ? query("SELECT * FROM course_videos WHERE course_id = ANY($1::text[]) ORDER BY seq", [courseIds]) : [], // like notes: for the teacher and the students, not for parents
     ]);
-    return { sessions: sessions.map(sessionRow), homework: homework.map(homeworkRow), notes: notes.map(noteRowOf), attendance: attendance.map(attendanceRow), submissions: submissions.map(submissionRow), files: files.map(fileRow), links: links.map(linkOfRow) };
+    return { sessions: sessions.map(sessionRow), homework: homework.map(homeworkRow), notes: notes.map(noteRowOf), attendance: attendance.map(attendanceRow), submissions: submissions.map(submissionRow), files: files.map(fileRow), links: links.map(linkOfRow), videos: videos.map(videoRow) };
   }
 
   async function teacherState(me) {
@@ -669,6 +671,35 @@ export function createApi({ query }) {
     const id = String(body.id ?? "");
     if (!(await query(ownedBy("lecture_notes"), [id, user.id])).length) fail(404, "Not found.");
     await query("DELETE FROM lecture_notes WHERE id = $1", [id]);
+    return { ok: true };
+  });
+
+  // recorded video lessons: a link to a video that is already online (YouTube, Google Drive, Vimeo ...)
+  route("POST", "/teacher/videos", { role: "teacher" }, async ({ user, body }) => {
+    const course = await ownCourse(user, body.courseId);
+    const title = textIn(body.title, 3, 100, "Video title must be 3 to 100 characters.");
+    const details = String(body.details ?? "").trim().slice(0, 2000);
+    const url = linkIn(body.url);
+    if (!url) fail(400, "Paste the link of the video.");
+    await limitOf("course_videos", course.id, 300);
+    await query("INSERT INTO course_videos (id, course_id, title, details, url) VALUES ($1,$2,$3,$4,$5)", [newId("cv"), course.id, title, details, url]);
+    await notifyBuyers(course, { title: "New video lesson", body: "{title} in {course}.", vars: { title } });
+    return { ok: true };
+  });
+  route("POST", "/teacher/videos/update", { role: "teacher" }, async ({ user, body }) => {
+    const id = String(body.id ?? "");
+    if (!(await query(ownedBy("course_videos"), [id, user.id])).length) fail(404, "Not found.");
+    const title = textIn(body.title, 3, 100, "Video title must be 3 to 100 characters.");
+    const details = String(body.details ?? "").trim().slice(0, 2000);
+    const url = linkIn(body.url);
+    if (!url) fail(400, "Paste the link of the video.");
+    await query("UPDATE course_videos SET title = $2, details = $3, url = $4 WHERE id = $1", [id, title, details, url]);
+    return { ok: true };
+  });
+  route("POST", "/teacher/videos/delete", { role: "teacher" }, async ({ user, body }) => {
+    const id = String(body.id ?? "");
+    if (!(await query(ownedBy("course_videos"), [id, user.id])).length) fail(404, "Not found.");
+    await query("DELETE FROM course_videos WHERE id = $1", [id]);
     return { ok: true };
   });
 

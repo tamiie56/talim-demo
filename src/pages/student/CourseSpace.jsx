@@ -3,14 +3,15 @@ import { Link, Navigate, useParams } from "react-router-dom";
 import Icon from "../../components/Icon.jsx";
 import { useSession } from "../../lib/session.js";
 import { useDb } from "../../lib/db.js";
-import { useCourses } from "../../lib/catalog.js";
+import { useCourses, useCatalogReady } from "../../lib/catalog.js";
 import { useContent, upcoming, past, attendanceStats, homeworkState, submitHomework, uploadFiles, addLinks, deleteFile, deleteHomeworkLink, filesOf, linksOf, MAX_FILES, MAX_LINKS } from "../../lib/courseContent.js";
 import { FileList, FilePicker, LinkPicker } from "../../components/FileBits.jsx";
 import "../../parent.css";
 import "../../teacher.css";
+import VideoCard from "../../components/VideoBits.jsx";
 import { useI18n } from "../../i18n/index.jsx";
 
-const TABS = [["classes", "Classes"], ["homework", "Homework"], ["notes", "Lecture notes"], ["attendance", "Attendance"]];
+const TABS = [["classes", "Classes"], ["videos", "Video lessons"], ["homework", "Homework"], ["notes", "Lecture notes"], ["attendance", "Attendance"]];
 const MARK = { present: "Present", late: "Late", absent: "Absent" };
 
 function Classes({ sessions, marks }) {
@@ -19,11 +20,6 @@ function Classes({ sessions, marks }) {
   const old = past(sessions);
   return (
     <>
-      <section className="sp-card tp-soon">
-        <span className="sp-ico"><Icon name="play" size={20} /></span>
-        <div><strong>{t("Recorded video lessons")}</strong><small>{t("Video lessons are coming soon. For now, join the live classes from your teacher.")}</small></div>
-        <span className="tp-pill">{t("Coming soon")}</span>
-      </section>
       <section className="sp-card">
         <h3>{t("Upcoming classes")}</h3>
         {up.length === 0 ? <p className="pp-empty">{t("No upcoming class.")}</p> : (
@@ -54,6 +50,16 @@ function Classes({ sessions, marks }) {
         </section>
       )}
     </>
+  );
+}
+
+function Videos({ videos }) {
+  const { t } = useI18n();
+  return (
+    <section className="sp-card">
+      <h3>{t("Video lessons")}</h3>
+      {videos.length === 0 ? <p className="pp-empty">{t("No video lesson yet.")}</p> : <ul className="tp-videos">{videos.map((v) => <VideoCard key={v.id} video={v} />)}</ul>}
+    </section>
   );
 }
 
@@ -209,12 +215,13 @@ export default function CourseSpace() {
   const { t, num } = useI18n();
   const db = useDb();
   const catalog = useCourses();
+  const ready = useCatalogReady();
   const content = useContent();
   const [tab, setTab] = useState("classes");
   if (!user || user.demo) return <Navigate to="/student/courses" replace />;
   const joined = db.purchases.some((p) => p.studentId === user.id && p.courseId === id);
   const course = catalog.find((c) => c.id === id);
-  if (!joined || !course) return db.loaded && catalog.length ? <Navigate to="/student/courses" replace /> : null;
+  if (!joined || !course) return db.loaded && ready ? <Navigate to="/student/courses" replace /> : null;
 
   const sessions = content.sessions.filter((s) => s.courseId === id);
   const homework = content.homework.filter((h) => h.courseId === id);
@@ -244,6 +251,7 @@ export default function CourseSpace() {
 
       <div className="tp-stack">
         {tab === "classes" && <Classes sessions={sessions} marks={marks} />}
+        {tab === "videos" && <Videos videos={content.videos.filter((v) => v.courseId === id)} />}
         {tab === "homework" && <Homework list={homework} submissions={submissions} />}
         {tab === "notes" && <Notes notes={content.notes.filter((n) => n.courseId === id)} />}
         {tab === "attendance" && <Attendance sessions={sessions} marks={marks} />}

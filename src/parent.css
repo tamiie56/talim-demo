@@ -188,8 +188,13 @@
   .sb__badge { position: absolute; top: 0; left: 50%; margin: 0 0 0 6px; min-width: 18px; padding: 1px 5px; font-size: 10.5px; }
 }
 @media (max-width: 900px) {
-  .sb__tx { white-space: nowrap; font-size: 10px; }
-  .sb__i { min-width: 0; }
+  .sb__tx { white-space: normal; max-width: 100%; line-height: 1.1; overflow-wrap: anywhere; font-size: 10px; } /* long names (Learning report) wrap under their icon instead of running into the next tab */
+  .sb__i { flex: 1 1 0; min-width: 0; }
+}
+@media (max-width: 420px) {
+  .sb { padding-left: 2px; padding-right: 2px; }
+  .sb__i { padding: 2px 0; }
+  .sb__tx { font-size: 9px; }
 }
 
 /* dropdown arrow with breathing room (same idea as select.field in index.css) */

@@ -1,5 +1,5 @@
 import { Link, useParams } from "react-router-dom";
-import { useCourses } from "../lib/catalog.js";
+import { useCourses, useCatalogReady } from "../lib/catalog.js";
 import { useI18n } from "../i18n/index.jsx";
 import { getCategory } from "../data/categories.js";
 import CategoryArt from "../components/CategoryArt.jsx";
@@ -9,7 +9,9 @@ export default function CourseDetail() {
   const { id } = useParams();
   const { t, num, price, cn } = useI18n();
   const courses = useCourses();
+  const ready = useCatalogReady();
   const c = courses.find((x) => x.id === id);
+  if (!c && !ready) return null; // a teacher's course is not in the list until the server has answered
   if (!c) return <div className="container page-empty"><h1>{t("Course not found")}</h1><Link to="/courses" className="btn btn--primary">{t("Browse courses")}</Link></div>;
 
   const cat = getCategory(c.category);

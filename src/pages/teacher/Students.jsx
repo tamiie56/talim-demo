@@ -34,7 +34,7 @@ export default function Students() {
                 <p className="pp-empty" style={{ margin: 0 }}>{s.user.classSlug ? cn(s.user.classSlug) : ""}{s.user.school ? ` · ${s.user.school}` : ""}</p>
                 <small className="tp-tags">{s.courses.map((c) => <span key={c.id}>{t(c.title)}</span>)}</small>
               </div>
-              <div className="tp-side"><small>{t("Joined {when}", { when: date(s.first) })}</small><small>{t("{n} courses", { n: num(s.courses.length) })}</small></div>
+              <div className="tp-side"><small>{t("Joined {when}", { when: date(s.first) })}</small><small>{t(s.courses.length === 1 ? "{n} course" : "{n} courses", { n: num(s.courses.length) })}</small></div>
             </article>
           ))}
         </div>

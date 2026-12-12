@@ -4,11 +4,12 @@ import Icon from "../../components/Icon.jsx";
 import Modal from "../parent/Modal.jsx";
 import { Avatar } from "../parent/shared.jsx";
 import { useTeacher } from "../../lib/teacher.js";
-import { useContent, upcoming, past, attendanceStats, addSession, deleteSession, saveAttendance, addHomework, updateHomework, deleteHomework, addNote, deleteNote, toIso, toLocalInput, uploadFiles, addLinks, deleteFile, deleteHomeworkLink, filesOf, linksOf } from "../../lib/courseContent.js";
+import { useContent, upcoming, past, attendanceStats, addSession, deleteSession, saveAttendance, addHomework, updateHomework, deleteHomework, addNote, deleteNote, addVideo, updateVideo, deleteVideo, toIso, toLocalInput, uploadFiles, addLinks, deleteFile, deleteHomeworkLink, filesOf, linksOf } from "../../lib/courseContent.js";
 import { FileList, FilePicker, LinkPicker, AddFiles, AddLinks } from "../../components/FileBits.jsx";
+import VideoCard from "../../components/VideoBits.jsx";
 import { useI18n } from "../../i18n/index.jsx";
 
-const TABS = [["classes", "Classes"], ["homework", "Homework"], ["notes", "Lecture notes"], ["students", "Students"]];
+const TABS = [["classes", "Classes"], ["videos", "Video lessons"], ["homework", "Homework"], ["notes", "Lecture notes"], ["students", "Students"]];
 
 // small form helper: runs an async action, shows the server's error, clears the form on success
 function useSubmit(action, reset) {
@@ -119,12 +120,6 @@ function ClassesTab({ course, students }) {
         </form>
       </section>
 
-      <section className="sp-card tp-soon">
-        <span className="sp-ico"><Icon name="play" size={20} /></span>
-        <div><strong>{t("Recorded video lessons")}</strong><small>{t("Video lessons are coming soon. For now, schedule live classes and share the class link.")}</small></div>
-        <span className="tp-pill">{t("Coming soon")}</span>
-      </section>
-
       <section className="sp-card">
         <h3>{t("Upcoming classes")}</h3>
         {up.length === 0 ? <p className="pp-empty">{t("No upcoming class.")}</p> : <ul className="tp-items">{up.map(row)}</ul>}
@@ -136,6 +131,59 @@ function ClassesTab({ course, students }) {
         </section>
       )}
       {open && <AttendanceModal session={open} students={students} marks={taken(open)} onClose={() => setOpen(null)} />}
+    </>
+  );
+}
+
+/* ---------------- recorded video lessons ---------------- */
+// the same fields for adding a video and for changing one
+function VideoForm({ start, submitLabel, onSave, onCancel }) {
+  const { t } = useI18n();
+  const [f, setF] = useState(start);
+  const { err, busy, run } = useSubmit(() => onSave(f), () => { setF(start); onCancel?.(); });
+  const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
+  return (
+    <form className="pp-form tp-form" onSubmit={run} noValidate>
+      <div className="tp-two">
+        <label>{t("Video title")}<input value={f.title} onChange={set("title")} maxLength={100} placeholder={t("e.g. Chapter 1: Motion, part 1")} /></label>
+        <label>{t("Video link")}<input type="url" value={f.url} onChange={set("url")} placeholder="https://" inputMode="url" autoCapitalize="none" /></label>
+      </div>
+      <label>{t("Details")} <small>{t("Optional.")}</small><textarea rows={2} value={f.details} onChange={set("details")} maxLength={2000} placeholder={t("What will students learn in this video?")} /></label>
+      {err && <p className="am__err" role="alert">{t(err)}</p>}
+      <div className="pp-form__row">
+        <button className="btn btn--primary" type="submit" disabled={busy}>{submitLabel}</button>
+        {onCancel && <button className="btn btn--ghost" type="button" onClick={onCancel}>{t("Cancel")}</button>}
+      </div>
+    </form>
+  );
+}
+
+function VideosTab({ course }) {
+  const { t } = useI18n();
+  const content = useContent();
+  const list = content.videos.filter((v) => v.courseId === course.id);
+  const [editId, setEditId] = useState(null);
+  return (
+    <>
+      <section className="sp-card">
+        <h3>{t("Add a video lesson")}</h3>
+        <p className="pp-form__note tp-hint">{t("Upload your video to YouTube (Unlisted works well) or Google Drive, then paste its link here. Students watch it inside this course.")}</p>
+        <VideoForm start={{ title: "", url: "", details: "" }} submitLabel={t("Add video")} onSave={(f) => addVideo({ courseId: course.id, ...f })} />
+      </section>
+
+      <section className="sp-card">
+        <h3>{t("Video lessons")}</h3>
+        {list.length === 0 ? <p className="pp-empty">{t("No video lesson yet.")}</p> : (
+          <ul className="tp-videos">
+            {list.map((v) => editId === v.id
+              ? <li key={v.id} className="tp-video"><VideoForm start={{ title: v.title, url: v.url, details: v.details }} submitLabel={t("Save changes")} onSave={(f) => updateVideo({ id: v.id, ...f })} onCancel={() => setEditId(null)} /></li>
+              : <VideoCard key={v.id} video={v} actions={<>
+                  <button type="button" className="btn btn--ghost sp-btn-sm" onClick={() => setEditId(v.id)}><Icon name="edit" size={15} /> {t("Edit")}</button>
+                  <ConfirmButton label={t("Delete")} onConfirm={() => deleteVideo(v.id)} />
+                </>} />)}
+          </ul>
+        )}
+      </section>
     </>
   );
 }
@@ -352,7 +400,7 @@ export default function CourseSpace() {
       <header className="sp-sec tp-head">
         <div>
           <h1>{t(course.title)}</h1>
-          <p className="tp-course__meta">{cn(course.category)} · {t("{n} students", { n: num(students.length) })} · {price(course.price)}</p>
+          <p className="tp-course__meta">{cn(course.category)} · {t(students.length === 1 ? "{n} student" : "{n} students", { n: num(students.length) })} · {price(course.price)}</p>
         </div>
       </header>
 
@@ -362,6 +410,7 @@ export default function CourseSpace() {
 
       <div className="tp-stack">
         {tab === "classes" && <ClassesTab course={course} students={students} />}
+        {tab === "videos" && <VideosTab course={course} />}
         {tab === "homework" && <HomeworkTab course={course} students={students} />}
         {tab === "notes" && <NotesTab course={course} />}
         {tab === "students" && <StudentsTab course={course} students={students} />}

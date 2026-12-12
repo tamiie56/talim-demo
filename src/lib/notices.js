@@ -56,7 +56,7 @@ const GOES_TO = {
 };
 GOES_TO.teacher = { "New enrollment": "/teacher/students" };
 const toCourse = (n) => (n.vars?.courseId ? `/student/courses/${n.vars.courseId}` : "/student/courses");
-Object.assign(GOES_TO.student, { "New class scheduled": toCourse, "New homework": toCourse, "Homework updated": toCourse, "New lecture note": toCourse });
+Object.assign(GOES_TO.student, { "New class scheduled": toCourse, "New homework": toCourse, "Homework updated": toCourse, "New video lesson": toCourse, "New lecture note": toCourse });
 export const noticeTarget = (n, role) => {
   const to = GOES_TO[role]?.[n.title];
   return (typeof to === "function" ? to(n) : to) || `/${role}/notices`;

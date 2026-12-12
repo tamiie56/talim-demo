@@ -24,7 +24,7 @@ export default function Earnings() {
             <h3>{t("By course")}</h3>
             <ul>
               {courses.map((c) => (
-                <li key={c.id}><div><strong>{t(c.title)}</strong><small>{t("{n} students", { n: num(c.students) })}</small></div><b>{`৳${num(c.revenue)}`}</b></li>
+                <li key={c.id}><div><strong>{t(c.title)}</strong><small>{t(c.students === 1 ? "{n} student" : "{n} students", { n: num(c.students) })}</small></div><b>{`৳${num(c.revenue)}`}</b></li>
               ))}
             </ul>
           </section>

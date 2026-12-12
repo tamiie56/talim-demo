@@ -246,6 +246,10 @@
   .sp-prog li .sp-bar { grid-column: 1 / -1; grid-row: 2; }
   .sp-me__name { display: none; }
 }
+@media (max-width: 420px) {
+  .sb__i { font-size: 9.5px; }
+  .sb__ic { width: 30px; height: 30px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .lm, .lm__box, .sp-pop { animation: none; }
   .sp-course, .sp-bar i, .sp-bars__c i { transition: none; }
