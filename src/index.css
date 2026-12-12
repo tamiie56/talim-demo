@@ -469,6 +469,19 @@ html.is-intro .nav__logo-img { opacity: 0; }
 html[lang="bn"] body { line-height: 1.75; }
 html[lang="bn"] h1, html[lang="bn"] h2, html[lang="bn"] h3, html[lang="bn"] h4 { letter-spacing: 0; line-height: 1.4; }
 html[lang="bn"] .btn, html[lang="bn"] .chip { line-height: 1.5; }
+/* Bangla headline in the hero: no negative letter-spacing (it breaks the conjuncts), more line height so the matras above and
+   below are not cut by the sliding lines, and a size where the longest word still fits the text column */
+html[lang="bn"] .hero__title { font-size: clamp(34px, 4.6vw, 72px); letter-spacing: 0; line-height: 1.38; }
+html[lang="bn"] .hline { padding-top: .1em; margin-top: -.1em; padding-bottom: .12em; margin-bottom: -.12em; }
+html[lang="bn"] .roll { padding-top: .1em; margin-top: -.1em; padding-bottom: .3em; margin-bottom: -.3em; }
+html[lang="bn"] .roll__w { padding: 0 .1em .3em 0; margin-bottom: -.3em; }
+@media (max-width: 720px) {
+  html[lang="bn"] .hero__title { font-size: clamp(30px, 9.6vw, 56px); }
+}
+/* single-line (ellipsis) and clamped text hides what sticks out of its box, so Bangla needs a taller line there */
+html[lang="bn"] .sb__who strong, html[lang="bn"] .tp-files span > b, html[lang="bn"] .sp-prog li span { line-height: 1.7; }
+html[lang="bn"] .sp-course h3, html[lang="bn"] .sp-notice p { line-height: 1.65; }
+html[lang="bn"] .rcard__cap strong { letter-spacing: 0; line-height: 1.35; }
 
 /* ---------- Dropdown arrows: drawn by us so they never touch the border ---------- */
 :root { --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235d616b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); --chev-white: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ffffff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); }
