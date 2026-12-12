@@ -44,7 +44,7 @@ RINGS.forEach(([lat, count, off]) => {
 const FRONT = SPOTS.findIndex((sp) => sp.phi === 0);
 const YAW0 = -SPOTS[FRONT].theta; // starts with an equator card facing you
 
-export default function Ring({ variant = "hero", run = true, burst = false, eager = false, links = true }) {
+export default function Ring({ variant = "hero", run = true, burst = false, eager = false, links = true, children = null }) {
   const { t, cn } = useI18n();
   const hero = variant === "hero";
   const box = useRef(null);
@@ -262,6 +262,7 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
             : <div key={slug} {...props}>{inner}</div>;
         })}
       </div>
+      {children}
     </div>
   );
 }

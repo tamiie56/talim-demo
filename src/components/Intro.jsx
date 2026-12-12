@@ -6,9 +6,11 @@ import { photos, px } from "../data/photos.js";
 const T_MIN = 2600; // ms the intro shows at least (the ring needs ~1.5s to form)
 const T_MAX = 4200; // ms at most, even if the photos are still loading
 const T_DONE = 1300; // ms the opening takes
+const PERSP = 1100; // keep in sync with .ring--intro perspective in CSS
+const LIFT = 520; // px the logo steps toward the camera while it flies to the navbar, so no card can cover it
 const WALL_URLS = RING_SLUGS.map((s) => px(photos.categories[s], 520));
 
-// Opening: on a dark screen the logo comes into focus while a ring of photo cards forms around it and turns.
+// Opening: on a dark screen the logo comes into focus while a sphere of photo cards forms around it and turns (the logo sits at the centre of the sphere).
 // Then the cards fly out past the camera, the dark fades away and the logo glides up into the navbar,
 // while the hero (with its own ring) starts underneath.
 export default function Intro() {
@@ -33,10 +35,11 @@ export default function Intro() {
     if (el && target) {
       const a = el.getBoundingClientRect();
       const b = target.getBoundingClientRect();
-      const s = b.width / a.width;
-      const dx = b.left + b.width / 2 - (a.left + a.width / 2);
-      const dy = b.top + b.height / 2 - (a.top + a.height / 2);
-      el.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${s})`;
+      const k = (PERSP - LIFT) / PERSP; // the logo sits in the sphere's 3D space: undo the perspective grow from the lift
+      const s = (b.width / a.width) * k;
+      const dx = (b.left + b.width / 2 - (a.left + a.width / 2)) * k;
+      const dy = (b.top + b.height / 2 - (a.top + a.height / 2)) * k;
+      el.style.transform = `translate3d(calc(-50% + ${dx}px), calc(-50% + ${dy}px), ${LIFT}px) scale(${s})`;
     } else if (el) {
       el.style.opacity = "0";
     }
@@ -70,10 +73,13 @@ export default function Intro() {
   return (
     <div className={`intro intro--${phase}`} aria-hidden="true" onClick={open}>
       <div className="intro__bg" />
-      <div className="intro__ring"><Ring variant="intro" burst={phase === "open"} eager links={false} /></div>
-      <div className="intro__shade" />
-      <div className="intro__logo" ref={logo}>
-        <img src="/logo-full.png" alt="" />
+      <div className="intro__ring">
+        {/* the logo is placed inside the ring's 3D space, at the centre of the sphere: cards on the near side pass in front of it, the far side behind it */}
+        <Ring variant="intro" burst={phase === "open"} eager links={false}>
+          <div className="intro__logo" ref={logo}>
+            <img src="/logo-full.png" alt="" />
+          </div>
+        </Ring>
       </div>
     </div>
   );
