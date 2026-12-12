@@ -6,8 +6,8 @@ export default function Stats() {
   const { t } = useI18n();
   return (
     <section className="stats" aria-label={t("Talim in numbers")}>
-      <div className="container">
-        <p className="stats__cap" aria-hidden="true">{t("Talim in numbers")}</p>
+      <div className="container stats__wrap">
+        <h2 className="stats__title" aria-hidden="true">{t("Talim in numbers")}</h2>
         <div className="stats__grid">
           {site.numbers.map((s) => (
             <div key={s.label} className="stats__item">

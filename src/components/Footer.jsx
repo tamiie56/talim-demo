@@ -30,11 +30,12 @@ export default function Footer() {
             ))}
           </nav>
           <p className="footer__copy">{t("© 2026 Reserved by Talim.")}</p>
-          <p className="footer__dev">
-            {t("System Design & Developed By :")}{" "}
+          {/* the developer credit always stays in English, whatever language the site is in */}
+          <p className="footer__dev" lang="en">
+            System Design & Developed By :{" "}
             {site.developer.url
-              ? <a href={site.developer.url} target="_blank" rel="noreferrer"><strong>{t(site.developer.name)}</strong></a>
-              : <strong>{t(site.developer.name)}</strong>}
+              ? <a href={site.developer.url} target="_blank" rel="noreferrer"><strong>{site.developer.name}</strong></a>
+              : <strong>{site.developer.name}</strong>}
           </p>
         </div>
       </div>
