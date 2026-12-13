@@ -8,9 +8,8 @@ import { useI18n } from "../i18n/index.jsx";
 // A sphere of photo cards, in the style of the "Sphere" gallery on motion.dev (that one is Motion+ only,
 // so this is our own version): the cards are spread evenly over a sphere and lie flat on its surface
 // ("outward"), so the one in front faces you and the rest tilt away in 3D. Cards on the far side stay visible but faint.
-// It turns by itself a full 360 degrees in every direction: the Earth-like spin about its own axis, plus a slow tumble about an axis that
-// keeps drifting, so over time every side comes round to the front (over the top and upside down too). Drag to turn it freely any way
-// you like and let go to fling it; it goes on from wherever you left it. It leans to the pointer and stops while you hover a card. In the intro (`burst`) the cards fly out past the camera.
+// Drag to spin it in any direction and let go to fling it; it also turns by itself, leans to the pointer
+// and stops while you hover a card. In the intro (`burst`) the cards fly out past the camera.
 // Like the Earth it turns about a tilted axis. Every card also makes one full 360 degree turn on its own
 // axis while it travels round the back of the sphere. Per frame the scene is rotated once; cards only update
 // their own spin and opacity.
@@ -20,36 +19,6 @@ export const RING_SLUGS = [
 ];
 
 const TAU = Math.PI * 2;
-const AUTO_TUMBLE = 0.14; // rad/s of the slow tumble (0.14 = one full flip over the top in about 45 s); 0 = only the Earth-like spin
-const TUMBLE_TURN = 0.06; // rad/s at which the tumble axis itself drifts round, so it does not always flip the same way
-const IDLE_RESET = 0; // ms without a drag before the sphere eases back upright; 0 = never, it just keeps turning from where it was left
-
-// Rotations as quaternions [w, x, y, z], so the sphere can be turned any way without the limits (and "flipping over" problems) of angles.
-const qAxis = (x, y, z, a) => { const h = Math.sin(a / 2); return [Math.cos(a / 2), x * h, y * h, z * h]; };
-const qMul = (a, b) => [
-  a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
-  a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
-  a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
-  a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0],
-];
-const qNorm = (q) => { const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1; return [q[0] / l, q[1] / l, q[2] / l, q[3] / l]; };
-// the 3x3 matrix of a rotation, row by row (the same matrices as CSS rotateX / rotateY / rotateZ)
-const qMat = ([w, x, y, z]) => [
-  1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y),
-  2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x),
-  2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y),
-];
-// moves a rotation the fraction t of the way back to "no rotation", along the shortest way
-const qEase = (q, t) => {
-  let [w, x, y, z] = q;
-  if (w < 0) { w = -w; x = -x; y = -y; z = -z; }
-  const sh = Math.hypot(x, y, z);
-  if (sh < 1e-5) return [1, 0, 0, 0];
-  const a = 2 * Math.atan2(sh, w) * (1 - t);
-  const k = Math.sin(a / 2) / sh;
-  return [Math.cos(a / 2), x * k, y * k, z * k];
-};
-const qAngle = (q) => 2 * Math.atan2(Math.hypot(q[1], q[2], q[3]), Math.abs(q[0]));
 const REST_PITCH = 0.22; // we look slightly down on it, like at a globe
 const TILT = 0.41; // 23.5 degrees: the sphere turns about a tilted axis, like the Earth
 const HALF = Math.PI / 2;
@@ -75,14 +44,14 @@ RINGS.forEach(([lat, count, off]) => {
 const FRONT = SPOTS.findIndex((sp) => sp.phi === 0);
 const YAW0 = -SPOTS[FRONT].theta; // starts with an equator card facing you
 
-export default function Ring({ variant = "hero", run = true, burst = false, eager = false, links = true }) {
+export default function Ring({ variant = "hero", run = true, burst = false, eager = false, links = true, children = null }) {
   const { t, cn } = useI18n();
   const hero = variant === "hero";
   const box = useRef(null);
   const scene = useRef(null);
   const els = useRef([]);
   const S = useRef({
-    yaw: YAW0, vyaw: 0, qd: [1, 0, 0, 0], wx: 0, wy: 0, vt: 0, ta: 0, idleAt: 0, spins: [], t0: null, b0: null, hover: false, mx: -1, my: -1, hoverCheck: 0, dragging: false, suppressUntil: 0,
+    yaw: YAW0, pitch: REST_PITCH, vyaw: 0, vpitch: 0, spins: [], t0: null, b0: null, hover: false, mx: -1, my: -1, hoverCheck: 0, dragging: false, suppressUntil: 0,
     px: 0, py: 0, tx: 0, ty: 0, cw: 150, R: 220, lastR: -1, vis: true, still: false, render: null,
   });
   const live = useRef({ run, burst });
@@ -110,26 +79,26 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
       const e = easeOut(p);
       const R = s.R * (0.45 + 0.55 * e) * (1 + 1.8 * easeIn(b));
       const yaw = s.yaw - (1 - e) * 2.2;
-      // the turn of the whole sphere: its own tilted axis (Earth-like, turning by itself), then what the visitor did with the mouse
-      // (s.qd, free in every direction), then a little lean towards the pointer
-      const base = qMul(qMul(qAxis(0, 0, 1, TILT), qAxis(1, 0, 0, REST_PITCH)), qAxis(0, 1, 0, yaw));
-      const q = qNorm(qMul(qAxis(1, 0, 0, s.py * 0.06), qMul(s.qd, base)));
-      const m = qMat(q);
+      const pitch = s.pitch + s.py * 0.06;
+      const cy = Math.cos(yaw);
+      const sy = Math.sin(yaw);
+      const cp = Math.cos(pitch);
+      const sp = Math.sin(pitch);
       const moved = Math.abs(R - s.lastR) > 0.05;
       for (let i = 0; i < N; i += 1) {
         const c = els.current[i];
         if (!c) continue;
         const sp_ = SPOTS[i];
-        // where the card faces now (its normal after the sphere's turn): vz > 0 means towards us
-        const vx = m[0] * sp_.nx + m[1] * sp_.ny + m[2] * sp_.nz;
-        const z2 = m[6] * sp_.nx + m[7] * sp_.ny + m[8] * sp_.nz;
-        // on the far side (90..270 degrees round from us) the card turns once about its own vertical axis
-        const psi = ((Math.atan2(vx, z2) % TAU) + TAU) % TAU;
+        // behind the sphere (longitude 90..270 degrees from us) the card turns once about its own vertical axis
+        const psi = (((sp_.theta + yaw) % TAU) + TAU) % TAU;
         const spin = psi > HALF && psi < 3 * HALF ? TAU * smooth((psi - HALF) / Math.PI) : 0;
         if (moved || Math.abs(spin - (s.spins[i] ?? -1)) > 0.0005) {
           c.style.transform = `rotateY(${sp_.theta.toFixed(4)}rad) rotateX(${sp_.phi.toFixed(4)}rad) translateZ(${R.toFixed(1)}px) rotateY(${spin.toFixed(4)}rad)`;
           s.spins[i] = spin;
         }
+        // normal after the scene's rotateY(yaw) then rotateX(pitch) (rotateZ leaves z alone): z tells whether the card faces us
+        const z1 = -sp_.nx * sy + sp_.nz * cy;
+        const z2 = sp_.ny * sp + z1 * cp; // y after the yaw turn is just ny
         const appear = clamp(e * 1.6 - (i / N) * 0.6, 0, 1);
         // front cards are solid, cards on the far side stay visible but faint (seen from behind, like the original);
         // a card turning edge-on fades out instead of showing as a thin shard
@@ -140,8 +109,7 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
         c.style.pointerEvents = z2 > 0.35 && b === 0 ? "auto" : "none";
       }
       s.lastR = R;
-      // matrix3d takes the matrix column by column
-      scene.current.style.transform = `matrix3d(${[m[0], m[3], m[6], 0, m[1], m[4], m[7], 0, m[2], m[5], m[8], 0, 0, 0, 0, 1].map((v) => v.toFixed(5)).join(",")})`;
+      scene.current.style.transform = `rotateZ(${TILT}rad) rotateX(${pitch.toFixed(4)}rad) rotateY(${yaw.toFixed(4)}rad)`;
     };
     s.render = render;
 
@@ -187,11 +155,10 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
         const now = performance.now();
         const dt = Math.max(1, now - drag.lt) / 1000;
         const k = 0.95 / s.R;
-        // turn about the screen's own axes: dragging right turns the front to the right, dragging down turns the top towards you. No limit.
-        s.qd = qNorm(qMul(qMul(qAxis(1, 0, 0, -dy * k), qAxis(0, 1, 0, dx * k)), s.qd));
-        s.wy = clamp((dx * k) / dt, -6, 6);
-        s.wx = clamp((-dy * k) / dt, -6, 6);
-        s.idleAt = now;
+        s.yaw += dx * k;
+        s.pitch = clamp(s.pitch - dy * k, -1.2, 1.2);
+        s.vyaw = clamp((dx * k) / dt, -5, 5);
+        s.vpitch = clamp((-dy * k) / dt, -5, 5);
         drag.lt = now;
       }
       drag.lx = ev.clientX;
@@ -220,7 +187,6 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
 
     let raf = 0;
     let last = performance.now();
-    s.idleAt = last;
     const frame = (now) => {
       raf = requestAnimationFrame(frame);
       const dt = Math.min(0.05, (now - last) / 1000);
@@ -240,21 +206,9 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
         // stops quickly under the pointer, picks up again gently when it leaves
         s.vyaw += (target - s.vyaw) * Math.min(1, dt * (s.hover ? 5 : 1.8));
         s.yaw += s.vyaw * dt;
-        // the slow tumble (hero only): eases in, stops with the hover like the spin does
-        if (hero && AUTO_TUMBLE) {
-          s.vt += ((s.hover ? 0 : 1) - s.vt) * Math.min(1, dt * (s.hover ? 5 : 1.5));
-          s.ta += TUMBLE_TURN * dt;
-          s.qd = qNorm(qMul(qAxis(Math.cos(s.ta), Math.sin(s.ta), 0, AUTO_TUMBLE * s.vt * dt), s.qd));
-        }
-        // a fling goes on turning, slowing down by itself
-        if (Math.abs(s.wx) + Math.abs(s.wy) > 0.002) {
-          s.qd = qNorm(qMul(qMul(qAxis(1, 0, 0, s.wx * dt), qAxis(0, 1, 0, s.wy * dt)), s.qd));
-          const d = Math.exp(-dt * 2.4);
-          s.wx *= d;
-          s.wy *= d;
-        }
-        // left alone for a while: ease back upright
-        if (IDLE_RESET && now - s.idleAt > IDLE_RESET && qAngle(s.qd) > 0.002) s.qd = qNorm(qEase(s.qd, Math.min(1, dt * 0.8)));
+        s.pitch = clamp(s.pitch + s.vpitch * dt, -1.2, 1.2);
+        s.vpitch *= Math.exp(-dt * 3);
+        s.pitch += (REST_PITCH - s.pitch) * Math.min(1, dt * 0.9); // slowly settles back upright
       }
       s.px += (s.tx - s.px) * Math.min(1, dt * 4);
       s.py += (s.ty - s.py) * Math.min(1, dt * 4);
@@ -308,6 +262,7 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
             : <div key={slug} {...props}>{inner}</div>;
         })}
       </div>
+      {children}
     </div>
   );
 }
