@@ -20,6 +20,7 @@ import TeacherOverview from "./pages/teacher/Overview.jsx";
 import TeacherCourses from "./pages/teacher/Courses.jsx";
 import TeacherCourseSpace from "./pages/teacher/CourseSpace.jsx";
 import TeacherStudents from "./pages/teacher/Students.jsx";
+import TeacherStudent from "./pages/teacher/StudentDetail.jsx";
 import TeacherAnnounce from "./pages/teacher/Announce.jsx";
 import TeacherEarnings from "./pages/teacher/Earnings.jsx";
 import TeacherSettings from "./pages/teacher/Settings.jsx";
@@ -84,6 +85,7 @@ export default function App() {
             <Route path="courses" element={<TeacherCourses />} />
             <Route path="courses/:id" element={<TeacherCourseSpace />} />
             <Route path="students" element={<TeacherStudents />} />
+            <Route path="students/:id" element={<TeacherStudent />} />
             <Route path="announce" element={<TeacherAnnounce />} />
             <Route path="earnings" element={<TeacherEarnings />} />
             <Route path="notices" element={<Notices />} />

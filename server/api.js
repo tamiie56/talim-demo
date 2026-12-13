@@ -146,7 +146,7 @@ const selfUser = (u) => ({ id: u.id, role: u.role, name: u.name, ident: u.ident,
 const publicUser = (u) => (u.role === "student"
   ? { id: u.id, role: u.role, name: u.name, classSlug: u.classSlug, school: u.school || "", code: u.code, lastActiveAt: u.lastActiveAt }
   : { id: u.id, role: u.role, name: u.name });
-const studentForTeacher = (u) => ({ id: u.id, role: "student", name: u.name, classSlug: u.classSlug, school: u.school || "", lastActiveAt: u.lastActiveAt }); // no Student ID, no contact details
+const studentForTeacher = (u) => ({ id: u.id, role: "student", name: u.name, classSlug: u.classSlug, school: u.school || "", code: u.code, lastActiveAt: u.lastActiveAt }); // Student ID yes (the teacher's own students), contact details no
 
 const ROLE_NAMES = { student: "student", parent: "parent", teacher: "teacher" };
 
@@ -211,9 +211,10 @@ export function createApi({ query }) {
   async function teacherState(me) {
     const courseRows = await query("SELECT * FROM teacher_courses WHERE teacher_id = $1 ORDER BY seq DESC", [me.id]);
     const ids = courseRows.map((c) => c.id);
-    const [purchaseRows, notices] = await Promise.all([
+    const [purchaseRows, notices, remarkRows] = await Promise.all([
       ids.length ? query("SELECT * FROM purchases WHERE course_id = ANY($1::text[]) ORDER BY seq DESC LIMIT 1000", [ids]) : [],
       query("SELECT * FROM notices WHERE user_id = $1 ORDER BY seq DESC LIMIT 200", [me.id]),
+      query("SELECT * FROM student_remarks WHERE teacher_id = $1", [me.id]),
     ]);
     const studentIds = [...new Set(purchaseRows.map((p) => p.student_id))];
     const students = studentIds.length ? await query("SELECT * FROM users WHERE id = ANY($1::text[])", [studentIds]) : [];
@@ -224,6 +225,7 @@ export function createApi({ query }) {
       purchases: purchaseRows.map(purchaseRow),
       notices: notices.map(noticeRow),
       myCourses: courseRows.map(courseRow),
+      remarks: remarkRows.map((r) => ({ studentId: r.student_id, text: r.body, updatedAt: iso(r.updated_at) })),
       content: await contentFor(ids, null, true),
     };
   }
@@ -495,7 +497,7 @@ export function createApi({ query }) {
     await notify(body.studentId, { title: "A new course is ready", body: "{parent} added {course} to your account.", vars: { parent: user.name, course: course.title } });
     if (course.teacherId) { // a course made by a teacher on Talim: tell the teacher
       const kid = (await query("SELECT name FROM users WHERE id = $1", [body.studentId]))[0];
-      await notify(course.teacherId, { title: "New enrollment", body: "{student} joined {course}.", vars: { student: kid?.name || "", course: course.title } });
+      await notify(course.teacherId, { title: "New enrollment", body: "{student} joined {course}.", vars: { student: kid?.name || "", course: course.title, studentId: body.studentId } });
     }
     return { ok: true };
   });
@@ -653,6 +655,22 @@ export function createApi({ query }) {
       );
     }
     if (clear.length) await query("DELETE FROM attendance WHERE session_id = $1 AND student_id = ANY($2::text[])", [id, clear.map((m) => m.studentId)]);
+    return { ok: true };
+  });
+
+  // the teacher's private note about one student (empty text removes it). Only for students of the teacher's own courses.
+  route("POST", "/teacher/remarks", { role: "teacher" }, async ({ user, body }) => {
+    const studentId = String(body.studentId ?? "");
+    const mine = await query("SELECT 1 FROM purchases p JOIN teacher_courses c ON c.id = p.course_id WHERE p.student_id = $1 AND c.teacher_id = $2 LIMIT 1", [studentId, user.id]);
+    if (!mine.length) fail(404, "This student was not found.");
+    const text = String(body.text ?? "").trim();
+    if (text.length > 1000) fail(400, "The note can be up to 1000 characters.");
+    if (!text) await query("DELETE FROM student_remarks WHERE teacher_id = $1 AND student_id = $2", [user.id, studentId]);
+    else await query(
+      `INSERT INTO student_remarks (teacher_id, student_id, body) VALUES ($1,$2,$3)
+       ON CONFLICT (teacher_id, student_id) DO UPDATE SET body = EXCLUDED.body, updated_at = now()`,
+      [user.id, studentId, text],
+    );
     return { ok: true };
   });
 

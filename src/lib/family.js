@@ -1,5 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { baseChildren, parentNotices } from "../data/parent.js";
+import { notices as studentNotices } from "../data/student.js";
 import { getCourses, useCourses } from "./catalog.js";
 import { useSession, getSession } from "./session.js";
 import { useDb, act } from "./db.js";
@@ -12,7 +13,7 @@ import { unlink } from "./links.js";
 // The pages only use useFamily() and the actions at the bottom, so they behave the same for both.
 const KEY = "talim:family";
 const listeners = new Set();
-const empty = { extraChildren: [], purchases: [], goals: {}, overrides: {}, removed: [], readNotices: [] };
+const empty = { extraChildren: [], purchases: [], goals: {}, overrides: {}, removed: [], readNotices: [], readStudentNotices: [] };
 
 const read = () => {
   try { return { ...empty, ...JSON.parse(localStorage.getItem(KEY)) }; } catch (e) { return empty; }
@@ -76,6 +77,14 @@ export function useDemoNotices() {
 }
 export const markDemoRead = () => commit({ ...cache, readNotices: parentNotices.map((n) => n.id) });
 export const markDemoNoticeRead = (id) => commit({ ...cache, readNotices: [...new Set([...cache.readNotices, id])] });
+
+// same for the demo student
+export function useDemoStudentNotices() {
+  const state = useSyncExternalStore(subscribe, () => cache, () => empty);
+  return useMemo(() => studentNotices.map((n) => ({ ...n, unread: n.unread && !state.readStudentNotices.includes(n.id) })), [state]);
+}
+export const markDemoStudentRead = () => commit({ ...cache, readStudentNotices: studentNotices.map((n) => n.id) });
+export const markDemoStudentNoticeRead = (id) => commit({ ...cache, readStudentNotices: [...new Set([...cache.readStudentNotices, id])] });
 
 const realParent = () => { const me = getSession(); return me && !me.demo && me.role === "parent" ? me : null; };
 

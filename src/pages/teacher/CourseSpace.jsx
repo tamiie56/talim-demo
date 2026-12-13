@@ -474,11 +474,12 @@ function StudentsTab({ course, students }) {
             const done = hws.filter((h) => content.submissions.some((x) => x.homeworkId === h.id && x.studentId === s.user.id)).length;
             return (
               <li key={s.user.id} className="tp-item">
-                <div className="tp-item__main tp-who"><Avatar name={t(s.user.name)} size={38} /><span><strong>{t(s.user.name)}</strong><small>{s.user.classSlug ? cn(s.user.classSlug) : ""}{s.user.school ? ` · ${s.user.school}` : ""}</small></span></div>
+                <Link to={`/teacher/students/${s.user.id}`} className="tp-item__main tp-who tp-who--link"><Avatar name={t(s.user.name)} size={38} /><span><strong>{t(s.user.name)}</strong><small>{s.user.code ? `${t("Student ID")}: ${s.user.code}` : ""}{s.user.classSlug ? `${s.user.code ? " · " : ""}${cn(s.user.classSlug)}` : ""}{s.user.school ? ` · ${s.user.school}` : ""}</small></span></Link>
                 <div className="tp-nums">
                   <div><strong>{st.total ? `${num(st.pct)}%` : "–"}</strong><small>{t("Attendance")}</small></div>
                   <div><strong>{num(done)}/{num(hws.length)}</strong><small>{t("Homework")}</small></div>
                 </div>
+                <Link to={`/teacher/students/${s.user.id}`} className="btn btn--ghost sp-btn-sm"><Icon name="edit" size={15} /> {t("View and edit")}</Link>
               </li>
             );
           })}

@@ -70,7 +70,7 @@ export default function Overview() {
               <div className="sp-card tp-mini">
                 {enrollments.slice(0, 5).map((e) => (
                   <div key={e.id}>
-                    <span>{t(e.student.name)} <small>{t(e.course.title)}</small></span>
+                    <span><Link to={`/teacher/students/${e.student.id}`} className="tp-name">{t(e.student.name)}</Link> <small>{t(e.course.title)}</small></span>
                     <small>{date(e.date)}</small>
                     <strong>{price(e.price)}</strong>
                   </div>

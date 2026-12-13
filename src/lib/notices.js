@@ -1,8 +1,7 @@
 import { useMemo } from "react";
-import { notices as demoStudentNotices } from "../data/student.js";
 import { useSession, getSession } from "./session.js";
 import { useDb, act } from "./db.js";
-import { useDemoNotices, markDemoRead, markDemoNoticeRead } from "./family.js";
+import { useDemoNotices, markDemoRead, markDemoNoticeRead, useDemoStudentNotices, markDemoStudentRead, markDemoStudentNoticeRead } from "./family.js";
 
 // Notices for whoever is logged in (student or parent, demo or real).
 // -> [{ id, title, body, unread, date | iso, vars? }]   Show them with nt() and nd() below.
@@ -10,17 +9,18 @@ export function useNotices() {
   const user = useSession();
   const db = useDb();
   const demoParent = useDemoNotices();
+  const demoStudent = useDemoStudentNotices();
   return useMemo(() => {
     if (!user) return [];
-    if (user.demo) return user.role === "parent" ? demoParent : demoStudentNotices;
+    if (user.demo) return user.role === "parent" ? demoParent : demoStudent;
     return db.notices.filter((n) => n.userId === user.id).map((n) => ({ ...n, unread: !n.read }));
-  }, [user, db, demoParent]);
+  }, [user, db, demoParent, demoStudent]);
 }
 
 export function markAllRead() {
   const me = getSession();
   if (!me) return;
-  if (me.demo) { if (me.role === "parent") markDemoRead(); return; }
+  if (me.demo) { if (me.role === "parent") markDemoRead(); else markDemoStudentRead(); return; }
   act("/notices/read");
 }
 
@@ -33,7 +33,7 @@ export const nd = (t, date, n) => (n.iso ? date(n.iso) : t(n.date));
 export function markRead(n) {
   const me = getSession();
   if (!me || !n.unread) return;
-  if (me.demo) { if (me.role === "parent") markDemoNoticeRead(n.id); return; }
+  if (me.demo) { if (me.role === "parent") markDemoNoticeRead(n.id); else markDemoStudentNoticeRead(n.id); return; }
   act("/notices/read", { id: n.id });
 }
 
@@ -54,10 +54,18 @@ const GOES_TO = {
     "New lessons added": "/student/courses",
   },
 };
-GOES_TO.teacher = { "New enrollment": "/teacher/students" };
+GOES_TO.teacher = { "New enrollment": (n) => (n.vars?.studentId ? `/teacher/students/${n.vars.studentId}` : "/teacher/students") }; // a new student: straight to their profile
 const toCourse = (n) => (n.vars?.courseId ? `/student/courses/${n.vars.courseId}` : "/student/courses");
 Object.assign(GOES_TO.student, { "New class scheduled": toCourse, "New homework": toCourse, "Homework updated": toCourse, "New video lesson": toCourse, "Live class started": toCourse, "New lecture note": toCourse });
 export const noticeTarget = (n, role) => {
   const to = GOES_TO[role]?.[n.title];
   return (typeof to === "function" ? to(n) : to) || `/${role}/notices`;
 };
+
+// the button inside an opened notice: where it leads and what to call it (null when the notice has nowhere to go but the Notices page)
+const ACTION_LABELS = [[/^\/student\/courses\/.+/, "Open course"], [/^\/student\/courses/, "My courses"], [/^\/student\/family/, "Family"], [/^\/parent\/children/, "My children"], [/^\/teacher\/students\/.+/, "Student profile"], [/^\/teacher\/students/, "Students"]];
+export function noticeAction(n, role) {
+  const to = noticeTarget(n, role);
+  if (to === `/${role}/notices`) return null;
+  return { to, label: ACTION_LABELS.find(([re]) => re.test(to))?.[1] || "Open" };
+}

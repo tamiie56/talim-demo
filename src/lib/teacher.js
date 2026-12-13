@@ -31,7 +31,7 @@ export function useTeacher() {
       if (e.date > s.last) s.last = e.date;
       s.spent += e.price;
     }
-    return { loaded: db.loaded, courses, enrollments, students, revenue: enrollments.reduce((a, e) => a + e.price, 0), catalog };
+    return { loaded: db.loaded, courses, enrollments, students, remarks: db.remarks, revenue: enrollments.reduce((a, e) => a + e.price, 0), catalog };
   }, [user, db, catalog]);
 }
 
@@ -45,3 +45,4 @@ export const createCourse = (c) => send("/teacher/courses", c);
 export const updateCourse = (c) => send("/teacher/courses/update", c);
 export const deleteCourse = (id) => send("/teacher/courses/delete", { id });
 export const announce = (a) => send("/teacher/announce", a);
+export const saveRemark = (studentId, text) => send("/teacher/remarks", { studentId, text }); // the teacher's private note about a student (empty text removes it)

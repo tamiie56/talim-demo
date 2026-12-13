@@ -1,5 +1,5 @@
 // Database tables. Created automatically the first time the API runs (see ensureSchema in api.js).
-export const LAST_TABLE = "video_file_chunks"; // created last: if it exists, everything before it does too
+export const LAST_TABLE = "student_remarks"; // created last: if it exists, everything before it does too
 
 export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -184,11 +184,18 @@ export const SCHEMA = [
     complete boolean NOT NULL DEFAULT false,
     created_at timestamptz NOT NULL DEFAULT now()
   )`,
-  // created last, so an existing database that only has the tables above gets these too
-  `CREATE TABLE IF NOT EXISTS ${LAST_TABLE} (
+  `CREATE TABLE IF NOT EXISTS video_file_chunks (
     file_id text NOT NULL REFERENCES video_files(id) ON DELETE CASCADE,
     idx integer NOT NULL,
     data bytea NOT NULL,
     PRIMARY KEY (file_id, idx)
+  )`,
+  // a teacher's private note about one of their students (created last, so an existing database that only has the tables above gets it too)
+  `CREATE TABLE IF NOT EXISTS ${LAST_TABLE} (
+    teacher_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    student_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    body text NOT NULL,
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (teacher_id, student_id)
   )`,
 ];

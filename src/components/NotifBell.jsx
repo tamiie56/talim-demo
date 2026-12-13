@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import Icon from "./Icon.jsx";
-import { useNotices, markAllRead, markRead, noticeTarget, nt, nd } from "../lib/notices.js";
+import NoticeModal from "./NoticeModal.jsx";
+import { useNotices, markAllRead, markRead, nt, nd } from "../lib/notices.js";
 import { useSession } from "../lib/session.js";
 import { useI18n } from "../i18n/index.jsx";
 
@@ -13,9 +14,9 @@ export default function NotifBell({ to }) {
   const [open, setOpen] = useState(false);
   const box = useRef(null);
   const { pathname } = useLocation();
-  const navigate = useNavigate();
+  const [shown, setShown] = useState(null); // the notice that was clicked, opened in full
   const role = useSession()?.role || "student";
-  const openNotice = (n) => { markRead(n); setOpen(false); navigate(noticeTarget(n, role)); };
+  const openNotice = (n) => { markRead(n); setOpen(false); setShown(n); };
 
   useEffect(() => { setOpen(false); }, [pathname]);
 
@@ -29,6 +30,7 @@ export default function NotifBell({ to }) {
   }, [open]);
 
   return (
+    <>
     <div className="sp-drop" ref={box}>
       <button type="button" className="sp-top__icon" aria-haspopup="dialog" aria-expanded={open} aria-label={t("{n} new notices", { n: unread })} onClick={() => setOpen((o) => !o)}>
         <Icon name="bell" size={20} />{unread > 0 && <i>{unread}</i>}
@@ -59,5 +61,7 @@ export default function NotifBell({ to }) {
         </div>
       )}
     </div>
+    {shown && <NoticeModal notice={shown} role={role} onClose={() => setShown(null)} />}
+    </>
   );
 }
