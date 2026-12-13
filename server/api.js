@@ -139,6 +139,8 @@ const cleanFileName = (raw) => {
   n = n.split(/[\\/]/).pop().replace(/[\u0000-\u001f"<>|:*?]/g, "").trim().slice(0, 100);
   return n || "file";
 };
+const announcementRow = (r) => ({ id: r.id, courseId: r.course_id, courseTitle: r.course_title, title: r.title, body: r.body, allowComments: r.allow_comments, iso: iso(r.created_at) });
+const commentRow = (r) => ({ id: r.id, announcementId: r.announcement_id, userId: r.user_id, name: r.name, role: r.role, body: r.body, iso: iso(r.created_at) });
 const noticeRow = (r) => ({ id: r.id, userId: r.user_id, iso: iso(r.created_at), read: r.read, title: r.title, body: r.body, vars: r.vars || undefined });
 
 // what other people may see of a user
@@ -146,7 +148,7 @@ const selfUser = (u) => ({ id: u.id, role: u.role, name: u.name, ident: u.ident,
 const publicUser = (u) => (u.role === "student"
   ? { id: u.id, role: u.role, name: u.name, classSlug: u.classSlug, school: u.school || "", code: u.code, lastActiveAt: u.lastActiveAt }
   : { id: u.id, role: u.role, name: u.name });
-const studentForTeacher = (u) => ({ id: u.id, role: "student", name: u.name, classSlug: u.classSlug, school: u.school || "", lastActiveAt: u.lastActiveAt }); // no Student ID, no contact details
+const studentForTeacher = (u) => ({ id: u.id, role: "student", name: u.name, classSlug: u.classSlug, school: u.school || "", code: u.code, lastActiveAt: u.lastActiveAt }); // Student ID yes (the teacher's own students), contact details no
 
 const ROLE_NAMES = { student: "student", parent: "parent", teacher: "teacher" };
 
@@ -208,12 +210,21 @@ export function createApi({ query }) {
     return { sessions: sessions.map(sessionRow), homework: homework.map(homeworkRow), notes: notes.map(noteRowOf), attendance: attendance.map(attendanceRow), submissions: submissions.map(submissionRow), files: files.map(fileRow), links: links.map(linkOfRow), videos: videos.map(videoRow) };
   }
 
+  // announcements (and their comments) a user may see: the teacher's own, or those of the courses a student joined
+  async function announcementsFor(where, param) {
+    const rows = await query(`SELECT a.*, c.title AS course_title FROM announcements a JOIN teacher_courses c ON c.id = a.course_id WHERE ${where} ORDER BY a.seq DESC LIMIT 100`, [param]);
+    const ids = rows.map((r) => r.id);
+    const comments = ids.length ? await query("SELECT m.*, u.name, u.role FROM announcement_comments m JOIN users u ON u.id = m.user_id WHERE m.announcement_id = ANY($1::text[]) ORDER BY m.seq", [ids]) : [];
+    return { announcements: rows.map(announcementRow), comments: comments.map(commentRow) };
+  }
+
   async function teacherState(me) {
     const courseRows = await query("SELECT * FROM teacher_courses WHERE teacher_id = $1 ORDER BY seq DESC", [me.id]);
     const ids = courseRows.map((c) => c.id);
-    const [purchaseRows, notices] = await Promise.all([
+    const [purchaseRows, notices, remarkRows] = await Promise.all([
       ids.length ? query("SELECT * FROM purchases WHERE course_id = ANY($1::text[]) ORDER BY seq DESC LIMIT 1000", [ids]) : [],
       query("SELECT * FROM notices WHERE user_id = $1 ORDER BY seq DESC LIMIT 200", [me.id]),
+      query("SELECT * FROM student_remarks WHERE teacher_id = $1", [me.id]),
     ]);
     const studentIds = [...new Set(purchaseRows.map((p) => p.student_id))];
     const students = studentIds.length ? await query("SELECT * FROM users WHERE id = ANY($1::text[])", [studentIds]) : [];
@@ -224,6 +235,8 @@ export function createApi({ query }) {
       purchases: purchaseRows.map(purchaseRow),
       notices: notices.map(noticeRow),
       myCourses: courseRows.map(courseRow),
+      remarks: remarkRows.map((r) => ({ studentId: r.student_id, text: r.body, updatedAt: iso(r.updated_at) })),
+      ...(await announcementsFor("a.teacher_id = $1", me.id)),
       content: await contentFor(ids, null, true),
     };
   }
@@ -250,7 +263,9 @@ export function createApi({ query }) {
     // courses made by teachers that these students joined: their classes, attendance and homework (notes are for the students only)
     const tcIds = [...new Set(purchases.map((p) => p.course_id).filter((id) => id.startsWith("tc_")))];
     const content = await contentFor(tcIds, me.role === "parent" ? kids : [me.id], me.role === "student");
+    const talk = me.role === "student" && tcIds.length ? await announcementsFor("a.course_id = ANY($1::text[])", tcIds) : { announcements: [], comments: [] };
     return {
+      ...talk,
       me: selfUser(me),
       users: [selfUser(me), ...others.map(userRow).map(publicUser)],
       links,
@@ -495,7 +510,7 @@ export function createApi({ query }) {
     await notify(body.studentId, { title: "A new course is ready", body: "{parent} added {course} to your account.", vars: { parent: user.name, course: course.title } });
     if (course.teacherId) { // a course made by a teacher on Talim: tell the teacher
       const kid = (await query("SELECT name FROM users WHERE id = $1", [body.studentId]))[0];
-      await notify(course.teacherId, { title: "New enrollment", body: "{student} joined {course}.", vars: { student: kid?.name || "", course: course.title } });
+      await notify(course.teacherId, { title: "New enrollment", body: "{student} joined {course}.", vars: { student: kid?.name || "", course: course.title, studentId: body.studentId } });
     }
     return { ok: true };
   });
@@ -564,7 +579,7 @@ export function createApi({ query }) {
     return { ok: true };
   });
 
-  // a message to everyone who joined one of the teacher's courses
+  // a message to everyone who joined one of the teacher's courses. allowComments: students may write under it (like Google Classroom).
   route("POST", "/teacher/announce", { role: "teacher" }, async ({ user, body }) => {
     if (!(await allow(`announce|${user.id}`, 20, 3600e3))) fail(429, "Too many announcements. Please wait a while and try again.");
     const title = String(body.title ?? "").replace(/[{}]/g, "").trim();
@@ -573,11 +588,47 @@ export function createApi({ query }) {
     if (text.length < 3 || text.length > 500) fail(400, "Message must be 3 to 500 characters.");
     const course = (await query("SELECT * FROM teacher_courses WHERE id = $1 AND teacher_id = $2", [String(body.courseId ?? ""), user.id]))[0];
     if (!course) fail(404, "This course was not found.");
+    const id = newId("an");
+    await query("INSERT INTO announcements (id, teacher_id, course_id, title, body, allow_comments) VALUES ($1,$2,$3,$4,$5,$6)", [id, user.id, course.id, title, text, body.allowComments !== false]);
     const students = await query("SELECT DISTINCT student_id FROM purchases WHERE course_id = $1", [course.id]);
-    for (const s of students) await notify(s.student_id, { title, body: `${text} (${course.title}, ${user.name})`.replace(/[{}]/g, ""), vars: {} });
-    return { ok: true, sent: students.length };
+    for (const s of students) await notify(s.student_id, { title, body: `${text} (${course.title}, ${user.name})`.replace(/[{}]/g, ""), vars: { announcementId: id } });
+    return { ok: true, sent: students.length, id };
   });
 
+  // turn comments on or off for one announcement
+  route("POST", "/teacher/announcements/comments", { role: "teacher" }, async ({ user, body }) => {
+    const r = await query("UPDATE announcements SET allow_comments = $3 WHERE id = $1 AND teacher_id = $2 RETURNING id", [String(body.id ?? ""), user.id, body.allow === true]);
+    if (!r.length) fail(404, "Not found.");
+    return { ok: true };
+  });
+
+  // a comment under an announcement: by the teacher (a reply) or by a student of that course
+  route("POST", "/announcements/comment", async ({ user, body }) => {
+    if (user.role !== "teacher" && user.role !== "student") fail(403, "Not allowed.");
+    if (!(await allow(`comment|${user.id}`, 40, 3600e3))) fail(429, "Too many comments. Please wait a while and try again.");
+    const a = (await query("SELECT a.*, c.teacher_id AS owner FROM announcements a JOIN teacher_courses c ON c.id = a.course_id WHERE a.id = $1", [String(body.announcementId ?? "")]))[0];
+    if (!a) fail(404, "This announcement was not found.");
+    if (user.role === "teacher") { if (a.owner !== user.id) fail(404, "This announcement was not found."); }
+    else if (!(await query("SELECT 1 FROM purchases WHERE student_id = $1 AND course_id = $2", [user.id, a.course_id])).length) fail(403, "You can only comment on announcements of a course you joined.");
+    if (!a.allow_comments) fail(400, "Comments are turned off for this announcement.");
+    const text = String(body.body ?? "").replace(/[{}]/g, "").trim();
+    if (text.length < 1 || text.length > 1000) fail(400, "Write a comment up to 1000 characters.");
+    if ((await query("SELECT count(*)::int AS n FROM announcement_comments WHERE announcement_id = $1", [a.id]))[0].n >= 500) fail(400, "This announcement has reached its comment limit.");
+    await query("INSERT INTO announcement_comments (id, announcement_id, user_id, body) VALUES ($1,$2,$3,$4)", [newId("cm"), a.id, user.id, text]);
+    const vars = { name: user.name, title: a.title, announcementId: a.id };
+    if (user.role === "student") await notify(a.owner, { title: "New comment", body: "{name} commented on {title}.", vars });
+    else { // the teacher replied: tell the students who already wrote in this thread
+      const before = await query("SELECT DISTINCT user_id FROM announcement_comments WHERE announcement_id = $1 AND user_id <> $2", [a.id, user.id]);
+      for (const r of before) await notify(r.user_id, { title: "New reply", body: "{name} replied on {title}.", vars });
+    }
+    return { ok: true };
+  });
+  route("POST", "/announcements/comments/delete", async ({ user, body }) => {
+    const c = (await query("SELECT m.id, m.user_id, c.teacher_id AS owner FROM announcement_comments m JOIN announcements a ON a.id = m.announcement_id JOIN teacher_courses c ON c.id = a.course_id WHERE m.id = $1", [String(body.id ?? "")]))[0];
+    if (!c || (c.user_id !== user.id && c.owner !== user.id)) fail(404, "Not found."); // your own comment, or any comment under your announcement
+    await query("DELETE FROM announcement_comments WHERE id = $1", [c.id]);
+    return { ok: true };
+  });
 
   // ----- inside a course: classes, attendance, homework, lecture notes -----
   const ownCourse = async (user, id) => {
@@ -653,6 +704,22 @@ export function createApi({ query }) {
       );
     }
     if (clear.length) await query("DELETE FROM attendance WHERE session_id = $1 AND student_id = ANY($2::text[])", [id, clear.map((m) => m.studentId)]);
+    return { ok: true };
+  });
+
+  // the teacher's private note about one student (empty text removes it). Only for students of the teacher's own courses.
+  route("POST", "/teacher/remarks", { role: "teacher" }, async ({ user, body }) => {
+    const studentId = String(body.studentId ?? "");
+    const mine = await query("SELECT 1 FROM purchases p JOIN teacher_courses c ON c.id = p.course_id WHERE p.student_id = $1 AND c.teacher_id = $2 LIMIT 1", [studentId, user.id]);
+    if (!mine.length) fail(404, "This student was not found.");
+    const text = String(body.text ?? "").trim();
+    if (text.length > 1000) fail(400, "The note can be up to 1000 characters.");
+    if (!text) await query("DELETE FROM student_remarks WHERE teacher_id = $1 AND student_id = $2", [user.id, studentId]);
+    else await query(
+      `INSERT INTO student_remarks (teacher_id, student_id, body) VALUES ($1,$2,$3)
+       ON CONFLICT (teacher_id, student_id) DO UPDATE SET body = EXCLUDED.body, updated_at = now()`,
+      [user.id, studentId, text],
+    );
     return { ok: true };
   });
 
