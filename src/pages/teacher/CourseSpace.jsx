@@ -4,7 +4,7 @@ import Icon from "../../components/Icon.jsx";
 import Modal from "../parent/Modal.jsx";
 import { Avatar } from "../parent/shared.jsx";
 import { useTeacher } from "../../lib/teacher.js";
-import { useContent, upcoming, past, isLive, useTick, newRoomLink, updateSession, uploadVideoFile, videoUploadEnabled, isUploadedVideo, VIDEO_TYPES, MAX_VIDEO, attendanceStats, addSession, deleteSession, saveAttendance, addHomework, updateHomework, deleteHomework, addNote, deleteNote, addVideo, updateVideo, deleteVideo, toIso, toLocalInput, uploadFiles, addLinks, sizeText, deleteFile, deleteHomeworkLink, filesOf, linksOf } from "../../lib/courseContent.js";
+import { useContent, upcoming, past, isLive, useTick, newRoomLink, updateSession, uploadVideoFile, videoUploadStatus, sizeLimitText, isUploadedVideo, VIDEO_TYPES, attendanceStats, addSession, deleteSession, saveAttendance, addHomework, updateHomework, deleteHomework, addNote, deleteNote, addVideo, updateVideo, deleteVideo, toIso, toLocalInput, uploadFiles, addLinks, sizeText, deleteFile, deleteHomeworkLink, filesOf, linksOf } from "../../lib/courseContent.js";
 import { FileList, FilePicker, LinkPicker, AddFiles, AddLinks } from "../../components/FileBits.jsx";
 import VideoCard from "../../components/VideoBits.jsx";
 import { useI18n } from "../../i18n/index.jsx";
@@ -202,10 +202,10 @@ function VideoForm({ course, start, allowUpload, uploaded, submitLabel, onSave, 
   const [mode, setMode] = useState("upload"); // upload | link
   const [file, setFile] = useState(null);
   const [pct, setPct] = useState(0);
-  const [canUpload, setCanUpload] = useState(null); // null: asking the server, true/false: is video upload switched on
+  const [status, setStatus] = useState(null); // how this site takes video uploads (asked from the server): { mode, maxBytes }
   const input = useRef(null);
-  useEffect(() => { if (allowUpload) videoUploadEnabled().then(setCanUpload); }, [allowUpload]);
-  const up = allowUpload && canUpload === true && mode === "upload";
+  useEffect(() => { if (allowUpload) videoUploadStatus().then(setStatus); }, [allowUpload]);
+  const up = allowUpload && Boolean(status) && mode === "upload";
   const submit = async () => {
     let url = f.url;
     if (up) {
@@ -214,6 +214,7 @@ function VideoForm({ course, start, allowUpload, uploaded, submitLabel, onSave, 
       setPct(0);
       const res = await uploadVideoFile(course.id, file, setPct);
       if (res.error) return res;
+      if (res.fileId) return onSave({ ...f, url: "", fileId: res.fileId });
       url = res.url;
     }
     return onSave({ ...f, url });
@@ -228,7 +229,7 @@ function VideoForm({ course, start, allowUpload, uploaded, submitLabel, onSave, 
       {uploaded ? <p className="pp-form__note">{t("This is an uploaded video file. You can change its title and details.")}</p> : (
         <div className="tp-field">
           <span>{t("Video")}</span>
-          {allowUpload && canUpload && (
+          {allowUpload && status && (
             <div className="pp-seg tp-mode" role="group" aria-label={t("Video")}>
               <button type="button" className={mode === "upload" ? "is-on" : ""} onClick={() => setMode("upload")}>{t("Upload a video")}</button>
               <button type="button" className={mode === "link" ? "is-on" : ""} onClick={() => setMode("link")}>{t("Paste a link")}</button>
@@ -239,13 +240,12 @@ function VideoForm({ course, start, allowUpload, uploaded, submitLabel, onSave, 
               <input ref={input} type="file" accept={VIDEO_TYPES} hidden onChange={pick} />
               <button type="button" className="btn btn--ghost sp-btn-sm" onClick={() => input.current?.click()} disabled={busy}><Icon name="plus" size={15} /> {file ? t("Choose another video") : t("Choose video file")}</button>
               {file && <small className="tp-filename"><Icon name="play" size={14} /> {file.name} · {sizeText(file.size)}</small>}
-              <small className="tp-hint">{t("MP4, WebM or MOV, up to 1 GB.")}</small>
+              <small className="tp-hint">{t("MP4, WebM or MOV, up to {size}.", { size: sizeLimitText(status.maxBytes) })}</small>
               {busy && <div className="tp-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><i style={{ width: `${pct}%` }} /></div>}
             </div>
           ) : (
             <>
               <input type="url" value={f.url} onChange={set("url")} placeholder="https://" inputMode="url" autoCapitalize="none" aria-label={t("Video link")} />
-              {allowUpload && canUpload === false && <small className="tp-hint">{t("Video upload is not switched on for this site yet. Paste a YouTube or Google Drive link for now.")}</small>}
             </>
           )}
         </div>

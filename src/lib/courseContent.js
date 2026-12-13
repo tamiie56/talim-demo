@@ -90,16 +90,47 @@ export function cleanUrl(raw) {
 }
 // A video link that can play inside the page: { src, thumb } for YouTube, Vimeo and Google Drive; null for any other website
 // (those open in a new tab). Only these hosts are ever put in an iframe.
-// an uploaded video file (stored in Vercel Blob) plays in the browser's own player
-export const isUploadedVideo = (url) => { try { return new URL(url).hostname.endsWith(".blob.vercel-storage.com"); } catch (e) { return false; } };
-export const MAX_VIDEO = 1024 * 1024 * 1024;
+// an uploaded video file (kept in Vercel Blob or in our database) plays in the browser's own player
+export const isUploadedVideo = (url) => {
+  if (/^\/api\/video-files\/[\w-]+$/.test(String(url))) return true;
+  try { return new URL(url).hostname.endsWith(".blob.vercel-storage.com"); } catch (e) { return false; }
+};
 export const VIDEO_TYPES = "video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v";
-// is video upload switched on on this site? (needs BLOB_READ_WRITE_TOKEN on the server)
-export const videoUploadEnabled = async () => { const r = await api("/teacher/videos/upload-status", { method: "GET" }); return r.enabled === true; };
-// send a video file straight to Vercel Blob (too big for our own server); resolves { url } or { error }
+export const sizeLimitText = (bytes) => (bytes >= 1024 ** 3 ? `${Math.round(bytes / 1024 ** 3)} GB` : `${Math.round(bytes / 1048576)} MB`);
+// how videos can be uploaded on this site: { mode: "blob" (Vercel Blob, up to 1 GB) | "db" (our database, smaller limit), maxBytes, chunkSize }
+export async function videoUploadStatus() {
+  const r = await api("/teacher/videos/upload-status", { method: "GET" });
+  return r.error ? null : r;
+}
+
+// send a video file to the server in 3 MB pieces (a request may be 4.5 MB at most); resolves { fileId } or { error }
+async function uploadVideoInPieces(courseId, file, onProgress) {
+  const start = await api("/teacher/video-files/start", { body: { courseId, name: file.name, size: file.size } });
+  if (start.error) return { error: start.error };
+  for (let i = 0; i < start.chunks; i++) {
+    const piece = file.slice(i * start.chunkSize, (i + 1) * start.chunkSize);
+    let ok = false, lastError = "The upload was interrupted. Please try again.";
+    for (let tryNo = 0; tryNo < 3 && !ok; tryNo++) { // a weak connection may drop one piece: send that piece again
+      try {
+        const res = await fetch(`/api/teacher/video-files/chunk?id=${encodeURIComponent(start.id)}&index=${i}`, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/octet-stream" }, body: piece });
+        if (res.ok) ok = true;
+        else { const d = await res.json().catch(() => ({})); lastError = d.error || lastError; if (res.status >= 400 && res.status < 500) break; }
+      } catch (e) { /* network error: try again */ }
+    }
+    if (!ok) return { error: lastError };
+    onProgress?.(Math.round(((i + 1) / start.chunks) * 100));
+  }
+  const done = await api("/teacher/video-files/finish", { body: { id: start.id } });
+  return done.error ? { error: done.error } : { fileId: done.fileId };
+}
+
+// upload a video file; resolves { url } (Vercel Blob) or { fileId } (our database), or { error }
 export async function uploadVideoFile(courseId, file, onProgress) {
   if (!/\.(mp4|webm|mov|m4v)$/i.test(file.name)) return { error: "Choose an MP4, WebM or MOV video." };
-  if (file.size > MAX_VIDEO) return { error: "Video must be 1 GB or smaller. Upload it to YouTube or Google Drive and add the link instead." };
+  const st = await videoUploadStatus();
+  if (!st) return { error: "Cannot reach the server. Check your connection and try again." };
+  if (file.size > st.maxBytes) return { error: st.mode === "blob" ? "Video must be 1 GB or smaller. Upload it to YouTube or Google Drive and add the link instead." : "Video must be 100 MB or smaller. For a bigger video, add a YouTube or Google Drive link." };
+  if (st.mode === "db") return uploadVideoInPieces(courseId, file, onProgress);
   try {
     const { upload } = await import("@vercel/blob/client"); // loaded only when a video is uploaded
     const safe = file.name.replace(/[^\w.-]+/g, "_").slice(-80);

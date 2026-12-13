@@ -75,7 +75,15 @@ const fileRow = (r) => ({ id: r.id, homeworkId: r.homework_id, studentId: r.stud
 const linkOfRow = (r) => ({ id: r.id, homeworkId: r.homework_id, studentId: r.student_id || null, url: r.url, title: r.title || "", createdAt: iso(r.created_at) });
 // Uploaded videos live in Vercel Blob (see /teacher/videos/upload-url); their link always has this host
 const isBlobUrl = (u) => { try { return new URL(u).hostname.endsWith(".blob.vercel-storage.com"); } catch (e) { return false; } };
-const MAX_VIDEO = 1024 * 1024 * 1024; // 1 GB per uploaded video
+const MAX_VIDEO = 1024 * 1024 * 1024; // 1 GB per uploaded video (Vercel Blob)
+// Without Vercel Blob a video is kept in the database, in pieces: smaller limits, because the free database is small
+const VIDEO_CHUNK = 3 * 1024 * 1024;
+const MAX_DB_VIDEO = 100 * 1024 * 1024; // per video
+const MAX_DB_VIDEO_TOTAL = 400 * 1024 * 1024; // all videos of one teacher
+const VIDEO_MIME = { mp4: "video/mp4", m4v: "video/mp4", webm: "video/webm", mov: "video/quicktime" };
+const videoPath = (id) => `/api/video-files/${id}`;
+const isDbVideo = (u) => /^\/api\/video-files\/[\w-]+$/.test(String(u));
+const isUploaded = (u) => isBlobUrl(u) || isDbVideo(u); // a video file we keep, not a link to another site
 const blobDelete = async (urls) => { // best effort: a leftover file must never break deleting a video
   const list = urls.filter(isBlobUrl);
   if (!list.length || !process.env.BLOB_READ_WRITE_TOKEN) return;
@@ -704,7 +712,12 @@ export function createApi({ query }) {
     const course = await ownCourse(user, body.courseId);
     const title = textIn(body.title, 3, 100, "Video title must be 3 to 100 characters.");
     const details = String(body.details ?? "").trim().slice(0, 2000);
-    const url = linkIn(body.url);
+    let url = linkIn(body.url);
+    if (body.fileId) { // a video that was uploaded to the database (see /teacher/video-files/*)
+      const f = (await query("SELECT id FROM video_files WHERE id = $1 AND course_id = $2 AND uploader_id = $3 AND complete = true", [String(body.fileId), course.id, user.id]))[0];
+      if (!f) fail(400, "Choose a video file.");
+      url = videoPath(f.id);
+    }
     if (!url) fail(400, "Paste the link of the video.");
     if (isBlobUrl(url) && !new URL(url).pathname.startsWith(`/videos/${course.id}/`)) fail(400, "Paste the link of the video."); // only files uploaded for this course
     await limitOf("course_videos", course.id, 300);
@@ -719,10 +732,10 @@ export function createApi({ query }) {
     const title = textIn(body.title, 3, 100, "Video title must be 3 to 100 characters.");
     const details = String(body.details ?? "").trim().slice(0, 2000);
     let url = old.url;
-    if (!isBlobUrl(old.url)) { // a pasted link can be changed; an uploaded file cannot (upload a new video instead)
+    if (!isUploaded(old.url)) { // a pasted link can be changed; an uploaded file cannot (upload a new video instead)
       url = linkIn(body.url);
       if (!url) fail(400, "Paste the link of the video.");
-      if (isBlobUrl(url)) fail(400, "Paste the link of the video.");
+      if (isUploaded(url)) fail(400, "Paste the link of the video.");
     }
     await query("UPDATE course_videos SET title = $2, details = $3, url = $4 WHERE id = $1", [id, title, details, url]);
     return { ok: true };
@@ -732,6 +745,7 @@ export function createApi({ query }) {
     const old = (await query("SELECT t.url FROM course_videos t JOIN teacher_courses c ON c.id = t.course_id WHERE t.id = $1 AND c.teacher_id = $2", [id, user.id]))[0];
     if (!old) fail(404, "Not found.");
     await query("DELETE FROM course_videos WHERE id = $1", [id]);
+    if (isDbVideo(old.url)) await query("DELETE FROM video_files WHERE id = $1", [old.url.split("/").pop()]); // its pieces go with it
     await blobDelete([old.url]);
     return { ok: true };
   });
@@ -739,7 +753,49 @@ export function createApi({ query }) {
   // Uploading a video file. A video is too big for one request on Vercel (4.5 MB), so the browser sends it straight to
   // Vercel Blob. This route only checks who is uploading and hands out a short-lived upload token. It needs the
   // BLOB_READ_WRITE_TOKEN environment variable (Vercel -> Storage -> Create -> Blob, connect it to the project).
-  route("GET", "/teacher/videos/upload-status", { role: "teacher" }, async () => ({ enabled: Boolean(process.env.BLOB_READ_WRITE_TOKEN) }));
+  // blob: straight to Vercel Blob (big files). db: in pieces through this server into the database (works with no setup, smaller limit)
+  route("GET", "/teacher/videos/upload-status", { role: "teacher" }, async () => {
+    const blob = Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+    return { mode: blob ? "blob" : "db", maxBytes: blob ? MAX_VIDEO : MAX_DB_VIDEO, chunkSize: VIDEO_CHUNK };
+  });
+
+  // upload into the database, one piece at a time: start -> chunk (many times) -> finish -> add the video with its fileId
+  route("POST", "/teacher/video-files/start", { role: "teacher" }, async ({ user, body }) => {
+    const course = await ownCourse(user, body.courseId);
+    const name = cleanFileName(body.name);
+    const ext = (name.match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase();
+    const mime = VIDEO_MIME[ext];
+    const size = Math.floor(Number(body.size));
+    if (!mime) fail(400, "Choose an MP4, WebM or MOV video.");
+    if (!(size > 0)) fail(400, "Choose a video file.");
+    if (size > MAX_DB_VIDEO) fail(413, "Video must be 100 MB or smaller. For a bigger video, add a YouTube or Google Drive link.");
+    if (!(await allow(`videoup|${user.id}`, 40, 3600e3))) fail(429, "Too many uploads. Please wait a while and try again.");
+    await query("DELETE FROM video_files WHERE uploader_id = $1 AND complete = false AND created_at < now() - interval '1 day'", [user.id]); // abandoned uploads
+    const used = Number((await query("SELECT coalesce(sum(size), 0) AS n FROM video_files WHERE uploader_id = $1", [user.id]))[0].n);
+    if (used + size > MAX_DB_VIDEO_TOTAL) fail(413, "You have used up the space for uploaded videos. Delete an old video or add a link.");
+    const id = newId("vf");
+    await query("INSERT INTO video_files (id, course_id, uploader_id, name, mime, size) VALUES ($1,$2,$3,$4,$5,$6)", [id, course.id, user.id, name, mime, size]);
+    return { id, chunkSize: VIDEO_CHUNK, chunks: Math.ceil(size / VIDEO_CHUNK) };
+  });
+  route("POST", "/teacher/video-files/chunk", { role: "teacher", raw: true }, async ({ user, raw, query: q }) => {
+    const f = (await query("SELECT id, size FROM video_files WHERE id = $1 AND uploader_id = $2 AND complete = false", [String(q.get("id") ?? ""), user.id]))[0];
+    if (!f) fail(404, "Not found.");
+    const size = Number(f.size), chunks = Math.ceil(size / VIDEO_CHUNK), idx = Number(q.get("index"));
+    if (!Number.isInteger(idx) || idx < 0 || idx >= chunks) fail(400, "The upload was interrupted. Please try again.");
+    if (raw.length !== (idx === chunks - 1 ? size - idx * VIDEO_CHUNK : VIDEO_CHUNK)) fail(400, "The upload was interrupted. Please try again.");
+    // the start of an MP4 / MOV has "ftyp", the start of a WebM is an EBML header: anything else is not a video
+    if (idx === 0 && !(raw.subarray(4, 8).toString("latin1") === "ftyp" || (raw[0] === 0x1a && raw[1] === 0x45 && raw[2] === 0xdf && raw[3] === 0xa3))) fail(400, "This does not look like a video file.");
+    await query("INSERT INTO video_file_chunks (file_id, idx, data) VALUES ($1,$2,decode($3,'base64')) ON CONFLICT (file_id, idx) DO UPDATE SET data = EXCLUDED.data", [f.id, idx, raw.toString("base64")]);
+    return { ok: true };
+  });
+  route("POST", "/teacher/video-files/finish", { role: "teacher" }, async ({ user, body }) => {
+    const f = (await query("SELECT id, size FROM video_files WHERE id = $1 AND uploader_id = $2 AND complete = false", [String(body.id ?? ""), user.id]))[0];
+    if (!f) fail(404, "Not found.");
+    const got = (await query("SELECT count(*)::int AS n, coalesce(sum(length(data)), 0) AS bytes FROM video_file_chunks WHERE file_id = $1", [f.id]))[0];
+    if (got.n !== Math.ceil(Number(f.size) / VIDEO_CHUNK) || Number(got.bytes) !== Number(f.size)) fail(400, "The upload was interrupted. Please try again.");
+    await query("UPDATE video_files SET complete = true WHERE id = $1", [f.id]);
+    return { ok: true, fileId: f.id };
+  });
   route("POST", "/teacher/videos/upload-url", { role: "teacher" }, async ({ req, user, body }) => {
     if (!process.env.BLOB_READ_WRITE_TOKEN) fail(503, "Video upload is not set up on this site yet. Add the video as a link instead.");
     if (!(await allow(`videoup|${user.id}`, 40, 3600e3))) fail(429, "Too many uploads. Please wait a while and try again.");
@@ -856,6 +912,37 @@ export function createApi({ query }) {
     res.end(data);
   }
 
+  // plays an uploaded video: the teacher of the course and students who joined it. The browser asks for one range at a time;
+  // every answer is at most one stored piece (3 MB), so it stays under the 4.5 MB answer limit of Vercel.
+  async function serveVideo(req, res, user, id) {
+    const f = (await query("SELECT v.id, v.mime, v.size, v.complete, v.course_id, c.teacher_id FROM video_files v JOIN teacher_courses c ON c.id = v.course_id WHERE v.id = $1", [id]))[0];
+    let allowed = false;
+    if (f && f.complete) {
+      if (user.role === "teacher") allowed = f.teacher_id === user.id;
+      else if (user.role === "student") allowed = (await query("SELECT 1 FROM purchases WHERE student_id = $1 AND course_id = $2", [user.id, f.course_id])).length > 0;
+    }
+    if (!allowed) fail(404, "Not found.");
+    const size = Number(f.size);
+    const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || ""));
+    let start = 0, end = size - 1;
+    if (m && (m[1] || m[2])) {
+      if (m[1] === "") start = Math.max(0, size - Number(m[2])); // the last N bytes
+      else { start = Number(m[1]); if (m[2]) end = Math.min(end, Number(m[2])); }
+    }
+    if (start >= size || start > end) { res.writeHead(416, { "Content-Range": `bytes */${size}` }); res.end(); return; }
+    const idx = Math.floor(start / VIDEO_CHUNK);
+    end = Math.min(end, (idx + 1) * VIDEO_CHUNK - 1);
+    const row = (await query("SELECT encode(data, 'base64') AS b FROM video_file_chunks WHERE file_id = $1 AND idx = $2", [f.id, idx]))[0];
+    if (!row) fail(404, "Not found.");
+    const data = Buffer.from(row.b, "base64").subarray(start - idx * VIDEO_CHUNK, end - idx * VIDEO_CHUNK + 1);
+    const whole = start === 0 && end === size - 1;
+    res.writeHead(whole ? 200 : 206, {
+      "Content-Type": f.mime, "Accept-Ranges": "bytes", "Content-Length": data.length, "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff",
+      ...(whole ? {} : { "Content-Range": `bytes ${start}-${end}/${size}` }),
+    });
+    res.end(data);
+  }
+
   route("POST", "/notices/read", async ({ user, body }) => {
     if (typeof body.id === "string" && body.id) await query("UPDATE notices SET read = true WHERE user_id = $1 AND id = $2", [user.id, body.id]); // one notice
     else await query("UPDATE notices SET read = true WHERE user_id = $1 AND read = false", [user.id]); // all of them
@@ -907,8 +994,9 @@ export function createApi({ query }) {
     if (!url.pathname.startsWith("/api/")) return false;
     try {
       const fileId = req.method === "GET" && url.pathname.startsWith("/api/files/") ? decodeURIComponent(url.pathname.slice(11)) : "";
-      const r = fileId ? null : routes.get(`${req.method} ${url.pathname.slice(4)}`);
-      if (!r && !fileId) fail(404, "Not found.");
+      const videoId = req.method === "GET" && url.pathname.startsWith("/api/video-files/") ? decodeURIComponent(url.pathname.slice(17)) : "";
+      const r = fileId || videoId ? null : routes.get(`${req.method} ${url.pathname.slice(4)}`);
+      if (!r && !fileId && !videoId) fail(404, "Not found.");
       if (req.method !== "GET") { // block other websites from posting to the API with the visitor's cookie
         const origin = req.headers.origin;
         if (origin && new URL(origin).host !== req.headers.host) fail(403, "Not allowed.");
@@ -918,6 +1006,11 @@ export function createApi({ query }) {
       if (fileId) {
         if (!user) fail(401, "Please log in again.");
         await serveFile(req, res, user, fileId);
+        return true;
+      }
+      if (videoId) {
+        if (!user) fail(401, "Please log in again.");
+        await serveVideo(req, res, user, videoId);
         return true;
       }
       if (r.auth && !user) fail(401, "Please log in again.");

@@ -1,5 +1,5 @@
 // Database tables. Created automatically the first time the API runs (see ensureSchema in api.js).
-export const LAST_TABLE = "course_videos"; // created last: if it exists, everything before it does too
+export const LAST_TABLE = "video_file_chunks"; // created last: if it exists, everything before it does too
 
 export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -163,8 +163,7 @@ export const SCHEMA = [
   )`,
   `CREATE INDEX IF NOT EXISTS homework_links_hw_idx ON homework_links(homework_id)`,
   // recorded video lessons: the teacher adds a link (YouTube, Google Drive, Vimeo ...) and students watch it inside the course.
-  // Created last, so an existing database that only has the tables above gets this one too.
-  `CREATE TABLE IF NOT EXISTS ${LAST_TABLE} (
+  `CREATE TABLE IF NOT EXISTS course_videos (
     seq bigserial,
     id text PRIMARY KEY,
     course_id text NOT NULL REFERENCES teacher_courses(id) ON DELETE CASCADE,
@@ -174,4 +173,22 @@ export const SCHEMA = [
     created_at timestamptz NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS course_videos_course_idx ON course_videos(course_id)`,
+  // video files uploaded without Vercel Blob: kept in the database, cut into 3 MB pieces (a request or an answer on Vercel may be 4.5 MB at most)
+  `CREATE TABLE IF NOT EXISTS video_files (
+    id text PRIMARY KEY,
+    course_id text NOT NULL REFERENCES teacher_courses(id) ON DELETE CASCADE,
+    uploader_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name text NOT NULL,
+    mime text NOT NULL,
+    size bigint NOT NULL,
+    complete boolean NOT NULL DEFAULT false,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  // created last, so an existing database that only has the tables above gets these too
+  `CREATE TABLE IF NOT EXISTS ${LAST_TABLE} (
+    file_id text NOT NULL REFERENCES video_files(id) ON DELETE CASCADE,
+    idx integer NOT NULL,
+    data bytea NOT NULL,
+    PRIMARY KEY (file_id, idx)
+  )`,
 ];

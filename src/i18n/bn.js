@@ -796,4 +796,10 @@ export const bn = {
   "The video could not be uploaded. Check your internet and try again.": "ভিডিও আপলোড করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।",
   "Video upload is not set up on this site yet. Add the video as a link instead.": "এই সাইটে এখনও ভিডিও আপলোড চালু করা হয়নি। তার বদলে লিংক দিন।",
   "Could not start the upload. Please try again.": "আপলোড শুরু করা যায়নি। আবার চেষ্টা করুন।",
+  // ---------- video upload without Vercel Blob
+  "MP4, WebM or MOV, up to {size}.": "MP4, WebM বা MOV, সর্বোচ্চ {size}।",
+  "Video must be 100 MB or smaller. For a bigger video, add a YouTube or Google Drive link.": "ভিডিও ১০০ এমবি বা তার কম হতে হবে। বড় ভিডিও হলে ইউটিউব বা গুগল ড্রাইভের লিংক দিন।",
+  "You have used up the space for uploaded videos. Delete an old video or add a link.": "আপলোড করা ভিডিওর জায়গা শেষ হয়ে গেছে। পুরোনো ভিডিও মুছুন অথবা লিংক দিন।",
+  "The upload was interrupted. Please try again.": "আপলোড মাঝপথে থেমে গেছে। আবার চেষ্টা করুন।",
+  "This does not look like a video file.": "এটি ভিডিও ফাইল বলে মনে হচ্ছে না।",
 };
