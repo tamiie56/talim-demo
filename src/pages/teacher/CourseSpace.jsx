@@ -4,8 +4,8 @@ import Icon from "../../components/Icon.jsx";
 import Modal from "../parent/Modal.jsx";
 import { Avatar } from "../parent/shared.jsx";
 import { useTeacher } from "../../lib/teacher.js";
-import { useContent, upcoming, past, isLive, useTick, newRoomLink, updateSession, uploadVideoFile, videoUploadStatus, sizeLimitText, isUploadedVideo, VIDEO_TYPES, attendanceStats, addSession, deleteSession, saveAttendance, addHomework, updateHomework, deleteHomework, addNote, deleteNote, addVideo, updateVideo, deleteVideo, toIso, toLocalInput, uploadFiles, addLinks, sizeText, deleteFile, deleteHomeworkLink, filesOf, linksOf } from "../../lib/courseContent.js";
-import { FileList, FilePicker, LinkPicker, AddFiles, AddLinks } from "../../components/FileBits.jsx";
+import { useContent, upcoming, past, isLive, useTick, newRoomLink, updateSession, uploadVideoFile, videoUploadStatus, sizeLimitText, isUploadedVideo, VIDEO_TYPES, attendanceStats, addSession, deleteSession, saveAttendance, addHomework, updateHomework, deleteHomework, addNote, deleteNote, deleteNoteFile, uploadNoteFiles, noteFilesOf, MAX_NOTE_FILES, addVideo, updateVideo, deleteVideo, toIso, toLocalInput, uploadFiles, addLinks, sizeText, deleteFile, deleteHomeworkLink, filesOf, linksOf } from "../../lib/courseContent.js";
+import { FileList, FilePicker, LinkPicker, AddFiles, AddLinks, AddNoteFiles } from "../../components/FileBits.jsx";
 import VideoCard from "../../components/VideoBits.jsx";
 import { useI18n } from "../../i18n/index.jsx";
 
@@ -419,20 +419,38 @@ function NotesTab({ course }) {
   const { t, datetime } = useI18n();
   const content = useContent();
   const list = content.notes.filter((n) => n.courseId === course.id);
-  const [f, setF] = useState({ title: "", body: "", link: "" });
-  const { err, busy, run } = useSubmit(() => addNote({ courseId: course.id, ...f }), () => setF({ title: "", body: "", link: "" }));
+  const blank = { title: "", body: "", link: "" };
+  const [f, setF] = useState(blank);
+  const [files, setFiles] = useState([]); // chosen on the phone or computer, uploaded right after the note is saved
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setBusy(true); setErr("");
+    const res = await addNote({ courseId: course.id, ...f, withFiles: files.length > 0 });
+    if (res.error) { setBusy(false); setErr(t(res.error)); return; }
+    let failed = [];
+    if (files.length) failed = (await uploadNoteFiles(res.id, files)).errors;
+    setBusy(false); setF(blank); setFiles([]);
+    if (failed.length) setErr(`${t("The note was added, but some files were not uploaded.")} ${failed.map((x) => `${x.name}: ${t(x.error)}`).join(" · ")}`);
+  };
 
   return (
     <>
       <section className="sp-card">
         <h3>{t("Add a lecture note")}</h3>
-        <form className="pp-form tp-form" onSubmit={run} noValidate>
+        <form className="pp-form tp-form" onSubmit={submit} noValidate>
           <label>{t("Title")}<input value={f.title} onChange={set("title")} maxLength={100} placeholder={t("e.g. Chapter 1 summary")} /></label>
-          <label>{t("Note")}<textarea rows={4} value={f.body} onChange={set("body")} maxLength={5000} placeholder={t("Write the note here, or add a link below.")} /></label>
+          <label>{t("Note")}<textarea rows={4} value={f.body} onChange={set("body")} maxLength={5000} placeholder={t("Write the note here, or add files or a link below.")} /></label>
+          <div className="tp-field">
+            <span className="tp-field__label">{t("Files")} <small>{t("Optional. Any file: PDF, Word, slides, photos, audio ... up to 4 MB each. For a bigger file, add a link.")}</small></span>
+            <FilePicker files={files} setFiles={setFiles} room={MAX_NOTE_FILES} max={MAX_NOTE_FILES} onError={(m) => setErr(m)} />
+          </div>
           <label>{t("Link to a file")} <small>{t("Optional. A PDF or document on Google Drive or any website.")}</small><input type="url" value={f.link} onChange={set("link")} placeholder="https://" /></label>
-          {err && <p className="am__err" role="alert">{t(err)}</p>}
-          <div className="pp-form__row"><button className="btn btn--primary" type="submit" disabled={busy}>{t("Add note")}</button></div>
+          {err && <p className="am__err" role="alert">{err}</p>}
+          <div className="pp-form__row"><button className="btn btn--primary" type="submit" disabled={busy}>{busy ? t("Uploading…") : t("Add note")}</button></div>
         </form>
       </section>
 
@@ -440,16 +458,21 @@ function NotesTab({ course }) {
         <h3>{t("Lecture notes")}</h3>
         {list.length === 0 ? <p className="pp-empty">{t("No note yet.")}</p> : (
           <ul className="tp-items">
-            {list.map((n) => (
-              <li key={n.id} className="tp-item">
-                <div className="tp-item__main">
-                  <strong>{n.title}</strong>
-                  <small>{datetime(n.createdAt)}{n.link && <> · <a href={n.link} target="_blank" rel="noopener noreferrer">{t("Open file")}</a></>}</small>
-                  {n.body && <p className="tp-details">{n.body}</p>}
-                </div>
-                <div className="pp-row__act"><ConfirmButton label={t("Delete")} onConfirm={() => deleteNote(n.id)} /></div>
-              </li>
-            ))}
+            {list.map((n) => {
+              const mine = noteFilesOf(content.noteFiles, n.id);
+              return (
+                <li key={n.id} className="tp-item">
+                  <div className="tp-item__main">
+                    <strong>{n.title}</strong>
+                    <small>{datetime(n.createdAt)}{n.link && <> · <a href={n.link} target="_blank" rel="noopener noreferrer">{t("Open file")}</a></>}</small>
+                    {n.body && <p className="tp-details">{n.body}</p>}
+                    <FileList files={mine} onDelete={(file) => deleteNoteFile(file.id)} />
+                    <AddNoteFiles noteId={n.id} have={mine.length} />
+                  </div>
+                  <div className="pp-row__act"><ConfirmButton label={t("Delete")} onConfirm={() => deleteNote(n.id)} /></div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

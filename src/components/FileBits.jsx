@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import Icon from "./Icon.jsx";
-import { BLOCKED_EXT, MAX_FILE, MAX_FILES, MAX_LINKS, fileUrl, isImage, isPdf, extOf, hostOf, cleanUrl, sizeText, addHomeworkLink, uploadFiles } from "../lib/courseContent.js";
+import { BLOCKED_EXT, MAX_FILE, MAX_FILES, MAX_LINKS, MAX_NOTE_FILES, fileUrl, isImage, isPdf, extOf, hostOf, cleanUrl, sizeText, addHomeworkLink, uploadFiles, uploadNoteFiles } from "../lib/courseContent.js";
 import { useI18n } from "../i18n/index.jsx";
 
 // What is already on the server for a homework: files and links.
@@ -37,7 +37,7 @@ export function FileList({ files = [], links = [], onDelete, onDeleteLink }) {
 
 // Choosing files on the phone or computer (not uploaded yet): `files` is the list of File objects, `room` how many more are allowed.
 // Any kind of file is fine except programs and web pages; 4 MB each (a bigger one goes in as a link).
-export function FilePicker({ files, setFiles, room = MAX_FILES, onError }) {
+export function FilePicker({ files, setFiles, room = MAX_FILES, max = MAX_FILES, onError }) {
   const { t } = useI18n();
   const input = useRef(null);
   const add = (e) => {
@@ -50,7 +50,7 @@ export function FilePicker({ files, setFiles, room = MAX_FILES, onError }) {
       if (!/^image\/(jpeg|png|webp)$/.test(f.type) && f.size > MAX_FILE) { onError?.(t("File must be 4 MB or smaller. For a bigger file, add a link instead.")); continue; }
       good.push(f);
     }
-    if (files.length + good.length > room) onError?.(t("You can add up to 5 files. Remove one first."));
+    if (files.length + good.length > room) onError?.(max === 5 ? t("You can add up to 5 files. Remove one first.") : t("You can add up to {n} files. Remove one first.", { n: max }));
     setFiles([...files, ...good].slice(0, room));
   };
   return (
@@ -126,6 +126,28 @@ export function AddFiles({ homeworkId, have }) {
   return (
     <div className="tp-addfiles">
       <FilePicker files={files} setFiles={setFiles} room={MAX_FILES - have} onError={setErr} />
+      {files.length > 0 && <button type="button" className="btn btn--primary sp-btn-sm" onClick={upload} disabled={busy}>{busy ? t("Uploading…") : t("Upload")}</button>}
+      {err && <p className="am__err" role="alert">{err}</p>}
+    </div>
+  );
+}
+
+// Add more files to a lecture note that already exists (saved when you press Upload)
+export function AddNoteFiles({ noteId, have }) {
+  const { t } = useI18n();
+  const [files, setFiles] = useState([]);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (have >= MAX_NOTE_FILES) return null;
+  const upload = async () => {
+    setBusy(true); setErr("");
+    const { errors } = await uploadNoteFiles(noteId, files);
+    setBusy(false); setFiles([]);
+    if (errors.length) setErr(errors.map((x) => `${x.name}: ${t(x.error)}`).join(" · "));
+  };
+  return (
+    <div className="tp-addfiles">
+      <FilePicker files={files} setFiles={setFiles} room={MAX_NOTE_FILES - have} max={MAX_NOTE_FILES} onError={setErr} />
       {files.length > 0 && <button type="button" className="btn btn--primary sp-btn-sm" onClick={upload} disabled={busy}>{busy ? t("Uploading…") : t("Upload")}</button>}
       {err && <p className="am__err" role="alert">{err}</p>}
     </div>

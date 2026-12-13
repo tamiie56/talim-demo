@@ -72,6 +72,7 @@ const noteRowOf = (r) => ({ id: r.id, courseId: r.course_id, title: r.title, bod
 const attendanceRow = (r) => ({ sessionId: r.session_id, studentId: r.student_id, status: r.status });
 const submissionRow = (r) => ({ homeworkId: r.homework_id, studentId: r.student_id, note: r.note || "", submittedAt: iso(r.submitted_at) });
 const fileRow = (r) => ({ id: r.id, homeworkId: r.homework_id, studentId: r.student_id || null, name: r.name, mime: r.mime, size: Number(r.size), createdAt: iso(r.created_at) });
+const noteFileRow = (r) => ({ id: r.id, noteId: r.note_id, name: r.name, mime: r.mime, size: Number(r.size), createdAt: iso(r.created_at) });
 const linkOfRow = (r) => ({ id: r.id, homeworkId: r.homework_id, studentId: r.student_id || null, url: r.url, title: r.title || "", createdAt: iso(r.created_at) });
 // Uploaded videos live in Vercel Blob (see /teacher/videos/upload-url); their link always has this host
 const isBlobUrl = (u) => { try { return new URL(u).hostname.endsWith(".blob.vercel-storage.com"); } catch (e) { return false; } };
@@ -93,10 +94,11 @@ const blobDelete = async (urls) => { // best effort: a leftover file must never 
   } catch (e) { console.error("[talim] could not delete video file:", e?.message || e); }
 };
 const videoRow = (r) => ({ id: r.id, courseId: r.course_id, title: r.title, details: r.details || "", url: r.url, createdAt: iso(r.created_at) });
-const EMPTY_CONTENT = { sessions: [], attendance: [], homework: [], submissions: [], notes: [], files: [], links: [], videos: [] };
+const EMPTY_CONTENT = { sessions: [], attendance: [], homework: [], submissions: [], notes: [], noteFiles: [], files: [], links: [], videos: [] };
 
 const MAX_FILE = 4 * 1024 * 1024; // Vercel allows request bodies up to 4.5 MB. Bigger files go in as a link (Google Drive etc.)
 const MAX_FILES_EACH = 5; // per homework: the teacher's, and each student's
+const MAX_NOTE_FILES = 10; // per lecture note
 const MAX_LINKS_EACH = 10;
 // Any kind of file may be uploaded (documents, sheets, slides, zip, audio, video, photos, PDF ...) except types a browser or a computer could run.
 // Same list as BLOCKED_EXT in src/lib/courseContent.js.
@@ -197,7 +199,7 @@ export function createApi({ query }) {
   async function contentFor(courseIds, studentIds, withNotes) {
     if (!courseIds.length) return EMPTY_CONTENT;
     const who = studentIds ? [courseIds, studentIds] : [courseIds];
-    const [sessions, homework, notes, attendance, submissions, files, links, videos] = await Promise.all([
+    const [sessions, homework, notes, attendance, submissions, files, links, videos, noteFiles] = await Promise.all([
       query("SELECT * FROM course_sessions WHERE course_id = ANY($1::text[]) ORDER BY starts_at", [courseIds]),
       query("SELECT * FROM homework WHERE course_id = ANY($1::text[]) ORDER BY due_at", [courseIds]),
       withNotes ? query("SELECT * FROM lecture_notes WHERE course_id = ANY($1::text[]) ORDER BY seq DESC", [courseIds]) : [],
@@ -206,8 +208,9 @@ export function createApi({ query }) {
       query(`SELECT f.id, f.homework_id, f.student_id, f.name, f.mime, f.size, f.created_at FROM homework_files f JOIN homework h ON h.id = f.homework_id WHERE h.course_id = ANY($1::text[])${studentIds ? " AND (f.student_id IS NULL OR f.student_id = ANY($2::text[]))" : ""} ORDER BY f.created_at`, who),
       query(`SELECT l.* FROM homework_links l JOIN homework h ON h.id = l.homework_id WHERE h.course_id = ANY($1::text[])${studentIds ? " AND (l.student_id IS NULL OR l.student_id = ANY($2::text[]))" : ""} ORDER BY l.created_at`, who),
       withNotes ? query("SELECT * FROM course_videos WHERE course_id = ANY($1::text[]) ORDER BY seq", [courseIds]) : [], // like notes: for the teacher and the students, not for parents
+      withNotes ? query("SELECT f.id, f.note_id, f.name, f.mime, f.size, f.created_at FROM note_files f JOIN lecture_notes n ON n.id = f.note_id WHERE n.course_id = ANY($1::text[]) ORDER BY f.created_at", [courseIds]) : [],
     ]);
-    return { sessions: sessions.map(sessionRow), homework: homework.map(homeworkRow), notes: notes.map(noteRowOf), attendance: attendance.map(attendanceRow), submissions: submissions.map(submissionRow), files: files.map(fileRow), links: links.map(linkOfRow), videos: videos.map(videoRow) };
+    return { sessions: sessions.map(sessionRow), homework: homework.map(homeworkRow), notes: notes.map(noteRowOf), noteFiles: noteFiles.map(noteFileRow), attendance: attendance.map(attendanceRow), submissions: submissions.map(submissionRow), files: files.map(fileRow), links: links.map(linkOfRow), videos: videos.map(videoRow) };
   }
 
   // announcements (and their comments) a user may see: the teacher's own, or those of the courses a student joined
@@ -761,11 +764,12 @@ export function createApi({ query }) {
     const title = textIn(body.title, 3, 100, "Note title must be 3 to 100 characters.");
     const text = String(body.body ?? "").trim().slice(0, 5000);
     const link = linkIn(body.link);
-    if (!text && !link) fail(400, "Write the note or add a link to it.");
+    if (!text && !link && body.withFiles !== true) fail(400, "Write the note, or add a file or a link.");
     await limitOf("lecture_notes", course.id, 300);
-    await query("INSERT INTO lecture_notes (id, course_id, title, body, link) VALUES ($1,$2,$3,$4,$5)", [newId("ln"), course.id, title, text, link]);
+    const id = newId("ln");
+    await query("INSERT INTO lecture_notes (id, course_id, title, body, link) VALUES ($1,$2,$3,$4,$5)", [id, course.id, title, text, link]);
     await notifyBuyers(course, { title: "New lecture note", body: "{title} in {course}.", vars: { title } });
-    return { ok: true };
+    return { ok: true, id }; // the files (if any) are uploaded next, one by one, to /note-files/upload
   });
   route("POST", "/teacher/notes/delete", { role: "teacher" }, async ({ user, body }) => {
     const id = String(body.id ?? "");
@@ -935,6 +939,29 @@ export function createApi({ query }) {
     return { ok: true, file: fileRow(row) };
   });
 
+  // files on a lecture note: the file itself is the request body; POST /api/note-files/upload?noteId=...  (only the teacher of the course)
+  route("POST", "/note-files/upload", { role: "teacher", raw: true }, async ({ user, raw, query: q, req }) => {
+    if (!(await allow(`upload|${user.id}`, 60, 3600e3))) fail(429, "Too many uploads. Please wait a while and try again.");
+    const note = (await query("SELECT n.id FROM lecture_notes n JOIN teacher_courses c ON c.id = n.course_id WHERE n.id = $1 AND c.teacher_id = $2", [String(q.get("noteId") ?? ""), user.id]))[0];
+    if (!note) fail(404, "This note was not found.");
+    if (!raw || !raw.length) fail(400, "Choose a file.");
+    if (raw.length > MAX_FILE) fail(413, "File must be 4 MB or smaller. For a bigger file, add a link instead.");
+    const name = cleanFileName(req.headers["x-file-name"]);
+    const mime = fileMime(raw, name);
+    if (!mime) fail(400, "This type of file cannot be uploaded. Add it as a link instead.");
+    if ((await query("SELECT count(*)::int AS n FROM note_files WHERE note_id = $1", [note.id]))[0].n >= MAX_NOTE_FILES) fail(400, "You can add up to {n} files. Remove one first.".replace("{n}", MAX_NOTE_FILES));
+    const [row] = await query(
+      "INSERT INTO note_files (id, note_id, uploader_id, name, mime, size, data) VALUES ($1,$2,$3,$4,$5,$6,decode($7,'base64')) RETURNING id, note_id, name, mime, size, created_at",
+      [newId("nf"), note.id, user.id, name, mime, raw.length, raw.toString("base64")],
+    );
+    return { ok: true, file: noteFileRow(row) };
+  });
+  route("POST", "/note-files/delete", { role: "teacher" }, async ({ user, body }) => {
+    const done = await query("DELETE FROM note_files f USING lecture_notes n, teacher_courses c WHERE f.id = $1 AND n.id = f.note_id AND c.id = n.course_id AND c.teacher_id = $2 RETURNING f.id", [String(body.id ?? ""), user.id]);
+    if (!done.length) fail(404, "Not found.");
+    return { ok: true };
+  });
+
   // a link (Google Drive, YouTube, any website) on a homework, same rules as a file
   route("POST", "/homework-links/add", async ({ user, body }) => {
     const { hw, studentId } = await homeworkAccess(user, body.homeworkId);
@@ -959,8 +986,25 @@ export function createApi({ query }) {
     return { ok: true };
   });
 
+  async function serveNoteFile(res, user, id) {
+    const f = (await query("SELECT f.id, f.name, f.mime, n.course_id, c.teacher_id FROM note_files f JOIN lecture_notes n ON n.id = f.note_id JOIN teacher_courses c ON c.id = n.course_id WHERE f.id = $1", [id]))[0];
+    let allowed = false;
+    if (f) {
+      if (user.role === "teacher") allowed = f.teacher_id === user.id;
+      else if (user.role === "student") allowed = (await query("SELECT 1 FROM purchases WHERE student_id = $1 AND course_id = $2", [user.id, f.course_id])).length > 0;
+    }
+    if (!allowed) fail(404, "Not found.");
+    const data = Buffer.from((await query("SELECT encode(data, 'base64') AS b FROM note_files WHERE id = $1", [id]))[0].b, "base64");
+    res.writeHead(200, {
+      "Content-Type": f.mime, "Content-Length": data.length, "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff",
+      "Content-Disposition": `${INLINE.has(f.mime) ? "inline" : "attachment"}; filename*=UTF-8''${encodeURIComponent(f.name)}`,
+    });
+    res.end(data);
+  }
+
   // who may open a file: its teacher; a student who joined the course (the teacher's files, and their own hand-ins); a parent of such a student
   async function serveFile(req, res, user, id) {
+    if (id.startsWith("nf_")) return serveNoteFile(res, user, id);
     const f = (await query(
       "SELECT f.id, f.student_id, f.name, f.mime, f.size, h.course_id, c.teacher_id FROM homework_files f JOIN homework h ON h.id = f.homework_id JOIN teacher_courses c ON c.id = h.course_id WHERE f.id = $1", [id],
     ))[0];

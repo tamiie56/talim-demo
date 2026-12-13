@@ -849,4 +849,11 @@ export const bn = {
   "New reply": "নতুন উত্তর",
   "{name} commented on {title}.": "{name} “{title}” ঘোষণায় মন্তব্য করেছেন।",
   "{name} replied on {title}.": "{name} “{title}” ঘোষণায় উত্তর দিয়েছেন।",
+  "The note was added, but some files were not uploaded.": "নোট যোগ হয়েছে, কিন্তু কিছু ফাইল আপলোড হয়নি।",
+  "You can add up to {n} files. Remove one first.": "আপনি সর্বোচ্চ {n}টি ফাইল যোগ করতে পারবেন। আগে একটি সরিয়ে দিন।",
+  "Write the note here, or add files or a link below.": "এখানে নোট লিখুন, অথবা নিচে ফাইল বা লিংক যোগ করুন।",
+  "Optional. Any file: PDF, Word, slides, photos, audio ... up to 4 MB each. For a bigger file, add a link.": "ঐচ্ছিক। যেকোনো ফাইল: PDF, Word, স্লাইড, ছবি, অডিও ... প্রতিটি সর্বোচ্চ ৪ MB। বড় ফাইল হলে লিংক দিন।",
+  "Write the note, or add a file or a link.": "নোট লিখুন, অথবা একটি ফাইল বা লিংক যোগ করুন।",
+  "This note was not found.": "এই নোটটি পাওয়া যায়নি।",
+  "You can add up to 10 files. Remove one first.": "আপনি সর্বোচ্চ ১০টি ফাইল যোগ করতে পারবেন। আগে একটি সরিয়ে দিন।",
 };

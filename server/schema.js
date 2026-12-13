@@ -1,5 +1,5 @@
 // Database tables. Created automatically the first time the API runs (see ensureSchema in api.js).
-export const LAST_TABLE = "announcement_comments"; // created last: if it exists, everything before it does too
+export const LAST_TABLE = "note_files"; // created last: if it exists, everything before it does too
 
 export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -210,8 +210,7 @@ export const SCHEMA = [
     created_at timestamptz NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS announcements_course_idx ON announcements(course_id)`,
-  // created last, so an existing database that only has the tables above gets these too
-  `CREATE TABLE IF NOT EXISTS ${LAST_TABLE} (
+  `CREATE TABLE IF NOT EXISTS announcement_comments (
     seq bigserial,
     id text PRIMARY KEY,
     announcement_id text NOT NULL REFERENCES announcements(id) ON DELETE CASCADE,
@@ -220,4 +219,16 @@ export const SCHEMA = [
     created_at timestamptz NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS announcement_comments_ann_idx ON announcement_comments(announcement_id)`,
+  // files attached to a lecture note (any kind except programs and web pages). Created last, so an existing database that only has the tables above gets it too
+  `CREATE TABLE IF NOT EXISTS ${LAST_TABLE} (
+    id text PRIMARY KEY,
+    note_id text NOT NULL REFERENCES lecture_notes(id) ON DELETE CASCADE,
+    uploader_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name text NOT NULL,
+    mime text NOT NULL,
+    size integer NOT NULL,
+    data bytea NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS note_files_note_idx ON note_files(note_id)`,
 ];

@@ -72,12 +72,14 @@ export const toLocalInput = (iso) => {
 export const MAX_FILE = 4 * 1024 * 1024;
 export const MAX_FILES = 5;
 export const MAX_LINKS = 10;
+export const MAX_NOTE_FILES = 10; // per lecture note
 export const BLOCKED_EXT = /\.(html?|xhtml|svgz?|xml|m?js|jsx|exe|msi|bat|cmd|com|scr|dll|sh|php|jar|apk|vbs|ps1|app|dmg|iso|swf|hta|lnk)$/i;
 export const fileUrl = (f) => `/api/files/${f.id}`;
 export const isImage = (f) => /^image\/(jpeg|png|webp|gif)$/.test(String(f.mime));
 export const isPdf = (f) => f.mime === "application/pdf";
 export const extOf = (name) => ((String(name).match(/\.([a-z0-9]+)$/i) || [])[1] || "").toUpperCase();
 export const filesOf = (files, homeworkId, studentId) => files.filter((f) => f.homeworkId === homeworkId && (f.studentId || null) === (studentId || null));
+export const noteFilesOf = (files, noteId) => (files || []).filter((f) => f.noteId === noteId);
 export const linksOf = (links, homeworkId, studentId) => (links || []).filter((l) => l.homeworkId === homeworkId && (l.studentId || null) === (studentId || null));
 export const sizeText = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
@@ -190,13 +192,13 @@ async function shrink(file) {
   } catch (e) { return file; }
 }
 
-async function uploadOne(homeworkId, original) {
+async function uploadOne(homeworkId, original, path = "/api/files/upload", key = "homeworkId") {
   const file = await shrink(original);
   if (BLOCKED_EXT.test(file.name)) return { error: "This type of file cannot be uploaded. Add it as a link instead." };
   if (file.size > MAX_FILE) return { error: "File must be 4 MB or smaller. For a bigger file, add a link instead." };
   let res;
   try {
-    res = await fetch(`/api/files/upload?homeworkId=${encodeURIComponent(homeworkId)}`, {
+    res = await fetch(`${path}?${key}=${encodeURIComponent(homeworkId)}`, {
       method: "POST", credentials: "same-origin",
       headers: { "Content-Type": "application/octet-stream", "X-File-Name": encodeURIComponent(file.name) },
       body: file,
@@ -216,3 +218,12 @@ export async function uploadFiles(homeworkId, files) {
   return { errors };
 }
 export const deleteFile = (id) => act("/files/delete", { id });
+
+// files on a lecture note: same rules (any kind except programs and web pages, 4 MB each); the teacher adds them, the students open them
+export async function uploadNoteFiles(noteId, files) {
+  const errors = [];
+  for (const f of files) { const r = await uploadOne(noteId, f, "/api/note-files/upload", "noteId"); if (r.error) errors.push({ name: f.name, error: r.error }); }
+  await refresh();
+  return { errors };
+}
+export const deleteNoteFile = (id) => act("/note-files/delete", { id });

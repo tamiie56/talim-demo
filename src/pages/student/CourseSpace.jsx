@@ -4,7 +4,7 @@ import Icon from "../../components/Icon.jsx";
 import { useSession } from "../../lib/session.js";
 import { useDb } from "../../lib/db.js";
 import { useCourses, useCatalogReady } from "../../lib/catalog.js";
-import { useContent, upcoming, past, isLive, useTick, attendanceStats, homeworkState, submitHomework, uploadFiles, addLinks, deleteFile, deleteHomeworkLink, filesOf, linksOf, MAX_FILES, MAX_LINKS } from "../../lib/courseContent.js";
+import { useContent, upcoming, past, isLive, useTick, attendanceStats, homeworkState, submitHomework, uploadFiles, addLinks, deleteFile, deleteHomeworkLink, filesOf, linksOf, noteFilesOf, MAX_FILES, MAX_LINKS } from "../../lib/courseContent.js";
 import { FileList, FilePicker, LinkPicker } from "../../components/FileBits.jsx";
 import "../../parent.css";
 import "../../teacher.css";
@@ -162,7 +162,7 @@ function Homework({ list, submissions }) {
   );
 }
 
-function Notes({ notes }) {
+function Notes({ notes, noteFiles }) {
   const { t, datetime } = useI18n();
   return (
     <section className="sp-card">
@@ -175,6 +175,7 @@ function Notes({ notes }) {
                 <strong>{n.title}</strong>
                 <small>{datetime(n.createdAt)}</small>
                 {n.body && <p className="tp-details">{n.body}</p>}
+                <FileList files={noteFilesOf(noteFiles, n.id)} />
               </div>
               {n.link && <a className="btn btn--ghost sp-btn-sm" href={n.link} target="_blank" rel="noopener noreferrer"><Icon name="eye" size={15} /> {t("Open file")}</a>}
             </li>
@@ -260,7 +261,7 @@ export default function CourseSpace() {
         {tab === "classes" && <Classes sessions={sessions} marks={marks} />}
         {tab === "videos" && <Videos videos={content.videos.filter((v) => v.courseId === id)} />}
         {tab === "homework" && <Homework list={homework} submissions={submissions} />}
-        {tab === "notes" && <Notes notes={content.notes.filter((n) => n.courseId === id)} />}
+        {tab === "notes" && <Notes notes={content.notes.filter((n) => n.courseId === id)} noteFiles={content.noteFiles} />}
         {tab === "attendance" && <Attendance sessions={sessions} marks={marks} />}
       </div>
     </div>
