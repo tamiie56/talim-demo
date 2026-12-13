@@ -200,3 +200,9 @@
 .tp-ann header small { font-size: 12.5px; color: var(--ink-soft); }
 .tp-ann > p { margin: 0; font-size: 14.5px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
 .tp-ann .ct { width: 100%; box-sizing: border-box; }
+
+/* mentioned students on the announcement form */
+.tp-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.tp-chips li { display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px 2px 2px; border: 1px solid var(--line); border-radius: 99px; background: #fff; }
+.tp-chips button { width: 22px; height: 22px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: var(--ink-soft); cursor: pointer; }
+.tp-chips button:hover { background: var(--surface); color: var(--ink); }

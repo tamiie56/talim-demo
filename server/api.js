@@ -141,8 +141,8 @@ const cleanFileName = (raw) => {
   n = n.split(/[\\/]/).pop().replace(/[\u0000-\u001f"<>|:*?]/g, "").trim().slice(0, 100);
   return n || "file";
 };
-const announcementRow = (r) => ({ id: r.id, courseId: r.course_id, courseTitle: r.course_title, title: r.title, body: r.body, allowComments: r.allow_comments, iso: iso(r.created_at) });
-const commentRow = (r) => ({ id: r.id, announcementId: r.announcement_id, userId: r.user_id, name: r.name, role: r.role, body: r.body, iso: iso(r.created_at) });
+const announcementRow = (r) => ({ id: r.id, courseId: r.course_id, courseTitle: r.course_title, teacherId: r.teacher_id, teacherName: r.teacher_name, title: r.title, body: r.body, allowComments: r.allow_comments, iso: iso(r.created_at) });
+const commentRow = (r) => ({ id: r.id, announcementId: r.announcement_id, replyTo: r.reply_to || null, userId: r.user_id, name: r.name, role: r.role, body: r.body, iso: iso(r.created_at) });
 const noticeRow = (r) => ({ id: r.id, userId: r.user_id, iso: iso(r.created_at), read: r.read, title: r.title, body: r.body, vars: r.vars || undefined });
 
 // what other people may see of a user
@@ -215,10 +215,17 @@ export function createApi({ query }) {
 
   // announcements (and their comments) a user may see: the teacher's own, or those of the courses a student joined
   async function announcementsFor(where, param) {
-    const rows = await query(`SELECT a.*, c.title AS course_title FROM announcements a JOIN teacher_courses c ON c.id = a.course_id WHERE ${where} ORDER BY a.seq DESC LIMIT 100`, [param]);
+    const rows = await query(`SELECT a.*, c.title AS course_title, t.name AS teacher_name FROM announcements a JOIN teacher_courses c ON c.id = a.course_id JOIN users t ON t.id = a.teacher_id WHERE ${where} ORDER BY a.seq DESC LIMIT 100`, [param]);
     const ids = rows.map((r) => r.id);
-    const comments = ids.length ? await query("SELECT m.*, u.name, u.role FROM announcement_comments m JOIN users u ON u.id = m.user_id WHERE m.announcement_id = ANY($1::text[]) ORDER BY m.seq", [ids]) : [];
-    return { announcements: rows.map(announcementRow), comments: comments.map(commentRow) };
+    const [comments, ments] = ids.length ? await Promise.all([
+      query("SELECT m.*, u.name, u.role FROM announcement_comments m JOIN users u ON u.id = m.user_id WHERE m.announcement_id = ANY($1::text[]) ORDER BY m.seq", [ids]),
+      query("SELECT mn.announcement_id, mn.comment_id, u.id AS user_id, u.name FROM announcement_mentions mn JOIN users u ON u.id = mn.user_id WHERE mn.announcement_id = ANY($1::text[])", [ids]),
+    ]) : [[], []];
+    const mentionsOf = (annId, commentId) => ments.filter((m) => m.announcement_id === annId && (m.comment_id || null) === commentId).map((m) => ({ id: m.user_id, name: m.name }));
+    return {
+      announcements: rows.map((r) => ({ ...announcementRow(r), mentions: mentionsOf(r.id, null) })),
+      comments: comments.map((r) => ({ ...commentRow(r), mentions: mentionsOf(r.announcement_id, r.id) })),
+    };
   }
 
   async function teacherState(me) {
@@ -592,9 +599,14 @@ export function createApi({ query }) {
     const course = (await query("SELECT * FROM teacher_courses WHERE id = $1 AND teacher_id = $2", [String(body.courseId ?? ""), user.id]))[0];
     if (!course) fail(404, "This course was not found.");
     const id = newId("an");
-    await query("INSERT INTO announcements (id, teacher_id, course_id, title, body, allow_comments) VALUES ($1,$2,$3,$4,$5,$6)", [id, user.id, course.id, title, text, body.allowComments !== false]);
     const students = await query("SELECT DISTINCT student_id FROM purchases WHERE course_id = $1", [course.id]);
-    for (const s of students) await notify(s.student_id, { title, body: `${text} (${course.title}, ${user.name})`.replace(/[{}]/g, ""), vars: { announcementId: id } });
+    const mentioned = [...new Set((Array.isArray(body.mentions) ? body.mentions : []).map(String))].filter((x) => students.some((s) => s.student_id === x)).slice(0, 30); // only students of this course
+    await query("INSERT INTO announcements (id, teacher_id, course_id, title, body, allow_comments) VALUES ($1,$2,$3,$4,$5,$6)", [id, user.id, course.id, title, text, body.allowComments !== false]);
+    if (mentioned.length) await query("INSERT INTO announcement_mentions (announcement_id, user_id) SELECT $1, unnest($2::text[])", [id, mentioned]);
+    for (const s of students) {
+      if (mentioned.includes(s.student_id)) await notify(s.student_id, { title: "You were mentioned", body: "{name} mentioned you in {title}.", vars: { name: user.name, title, announcementId: id, kind: "mention" } });
+      else await notify(s.student_id, { title, body: `${text} (${course.title}, ${user.name})`.replace(/[{}]/g, ""), vars: { announcementId: id } });
+    }
     return { ok: true, sent: students.length, id };
   });
 
@@ -617,13 +629,25 @@ export function createApi({ query }) {
     const text = String(body.body ?? "").replace(/[{}]/g, "").trim();
     if (text.length < 1 || text.length > 1000) fail(400, "Write a comment up to 1000 characters.");
     if ((await query("SELECT count(*)::int AS n FROM announcement_comments WHERE announcement_id = $1", [a.id]))[0].n >= 500) fail(400, "This announcement has reached its comment limit.");
-    await query("INSERT INTO announcement_comments (id, announcement_id, user_id, body) VALUES ($1,$2,$3,$4)", [newId("cm"), a.id, user.id, text]);
-    const vars = { name: user.name, title: a.title, announcementId: a.id };
-    if (user.role === "student") await notify(a.owner, { title: "New comment", body: "{name} commented on {title}.", vars });
-    else { // the teacher replied: tell the students who already wrote in this thread
-      const before = await query("SELECT DISTINCT user_id FROM announcement_comments WHERE announcement_id = $1 AND user_id <> $2", [a.id, user.id]);
-      for (const r of before) await notify(r.user_id, { title: "New reply", body: "{name} replied on {title}.", vars });
-    }
+    const replyTo = body.replyTo ? (await query("SELECT id, user_id FROM announcement_comments WHERE id = $1 AND announcement_id = $2", [String(body.replyTo), a.id]))[0] || null : null; // the comment this one answers
+    const before = await query("SELECT DISTINCT user_id FROM announcement_comments WHERE announcement_id = $1", [a.id]);
+    // who may be mentioned: the teacher can mention any student of the course; a student the teacher and those who already wrote here
+    const may = new Set(user.role === "teacher" ? (await query("SELECT DISTINCT student_id AS id FROM purchases WHERE course_id = $1", [a.course_id])).map((r) => r.id) : [a.owner, ...before.map((r) => r.user_id)]);
+    may.delete(user.id);
+    const mentions = [...new Set((Array.isArray(body.mentions) ? body.mentions : []).map(String))].filter((x) => may.has(x)).slice(0, 10);
+    const id = newId("cm");
+    await query("INSERT INTO announcement_comments (id, announcement_id, user_id, body, reply_to) VALUES ($1,$2,$3,$4,$5)", [id, a.id, user.id, text, replyTo?.id || null]);
+    if (mentions.length) await query("INSERT INTO announcement_mentions (announcement_id, comment_id, user_id) SELECT $1, $2, unnest($3::text[])", [a.id, id, mentions]);
+    // who gets a notice, and why (one notice each, the clearest reason first): mentioned > your comment was answered > the teacher hears every student comment;
+    // a teacher's comment that answers nobody in particular goes to the students who already wrote here
+    const base = { name: user.name, title: a.title, announcementId: a.id };
+    const to = new Map();
+    for (const m of mentions) to.set(m, { title: "You were mentioned", body: "{name} mentioned you in a comment on {title}.", vars: { ...base, kind: "mention" } });
+    if (replyTo && replyTo.user_id !== user.id && !to.has(replyTo.user_id)) to.set(replyTo.user_id, { title: "New reply", body: "{name} replied to your comment on {title}.", vars: { ...base, kind: "reply" } });
+    const plain = { title: "New comment", body: "{name} commented on {title}.", vars: { ...base, kind: "comment" } };
+    if (user.role === "student") { if (!to.has(a.owner)) to.set(a.owner, plain); }
+    else if (!replyTo) for (const r of before) if (r.user_id !== user.id && !to.has(r.user_id)) to.set(r.user_id, plain);
+    for (const [uid, n] of to) await notify(uid, n);
     return { ok: true };
   });
   route("POST", "/announcements/comments/delete", async ({ user, body }) => {

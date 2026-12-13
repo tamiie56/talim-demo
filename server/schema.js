@@ -1,5 +1,5 @@
 // Database tables. Created automatically the first time the API runs (see ensureSchema in api.js).
-export const LAST_TABLE = "note_files"; // created last: if it exists, everything before it does too
+export const LAST_TABLE = "announcement_mentions"; // created last: if it exists, everything before it does too
 
 export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -219,8 +219,8 @@ export const SCHEMA = [
     created_at timestamptz NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS announcement_comments_ann_idx ON announcement_comments(announcement_id)`,
-  // files attached to a lecture note (any kind except programs and web pages). Created last, so an existing database that only has the tables above gets it too
-  `CREATE TABLE IF NOT EXISTS ${LAST_TABLE} (
+  // files attached to a lecture note (any kind except programs and web pages)
+  `CREATE TABLE IF NOT EXISTS note_files (
     id text PRIMARY KEY,
     note_id text NOT NULL REFERENCES lecture_notes(id) ON DELETE CASCADE,
     uploader_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -231,4 +231,13 @@ export const SCHEMA = [
     created_at timestamptz NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS note_files_note_idx ON note_files(note_id)`,
+  // a comment can answer one particular comment (the comment it answers may be deleted later: the link just goes away)
+  `ALTER TABLE announcement_comments ADD COLUMN IF NOT EXISTS reply_to text REFERENCES announcement_comments(id) ON DELETE SET NULL`,
+  // who was mentioned (@name): in an announcement itself (comment_id is null) or in one of its comments. Created last, so an existing database that only has the tables above gets it too
+  `CREATE TABLE IF NOT EXISTS ${LAST_TABLE} (
+    announcement_id text NOT NULL REFERENCES announcements(id) ON DELETE CASCADE,
+    comment_id text REFERENCES announcement_comments(id) ON DELETE CASCADE,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE
+  )`,
+  `CREATE INDEX IF NOT EXISTS announcement_mentions_ann_idx ON announcement_mentions(announcement_id)`,
 ];

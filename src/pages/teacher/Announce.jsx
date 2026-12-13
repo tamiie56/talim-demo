@@ -21,6 +21,7 @@ function Sent({ a }) {
         <button type="button" className={`pp-switch ${a.allowComments ? "is-on" : ""}`} role="switch" aria-checked={a.allowComments} aria-label={t("Allow comments")} title={t(a.allowComments ? "Turn comments off" : "Turn comments on")} onClick={() => setAllowComments(a.id, !a.allowComments)}><i /></button>
       </header>
       <p>{a.body}</p>
+      {a.mentions.length > 0 && <p className="ct__ment">{t("Mentioned")}: {a.mentions.map((m) => <mark key={m.id} className="ct__at">@{m.name}</mark>)}</p>}
       <button type="button" className="btn btn--ghost sp-btn-sm" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         <Icon name="help" size={15} /> {t(n === 1 ? "{n} comment" : "{n} comments", { n: num(n) })} · {t(open ? "Hide comments" : "Show comments")}
       </button>
@@ -31,25 +32,28 @@ function Sent({ a }) {
 
 export default function Announce() {
   const { t, num } = useI18n();
-  const { courses } = useTeacher();
+  const { courses, students } = useTeacher();
   const sent = useAnnouncements();
   const [courseId, setCourseId] = useState("");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [comments, setComments] = useState(true);
+  const [mentioned, setMentioned] = useState([]); // ids of the students tagged in this announcement
   const [err, setErr] = useState("");
   const [done, setDone] = useState(null);
   const [busy, setBusy] = useState(false);
   const course = courses.find((c) => c.id === courseId) || courses[0];
+  const inCourse = course ? students.filter((s) => s.courses.some((c) => c.id === course.id)).map((s) => s.user) : [];
+  const chips = mentioned.map((id) => inCourse.find((u) => u.id === id)).filter(Boolean);
 
   const submit = async (e) => {
     e.preventDefault();
     if (!course) return;
     setBusy(true); setErr(""); setDone(null);
-    const res = await announce({ courseId: course.id, title, body, allowComments: comments });
+    const res = await announce({ courseId: course.id, title, body, allowComments: comments, mentions: chips.map((u) => u.id) });
     setBusy(false);
     if (res.error) { setErr(res.error); return; }
-    setDone(res.sent); setTitle(""); setBody("");
+    setDone(res.sent); setTitle(""); setBody(""); setMentioned([]);
   };
 
   return (
@@ -63,12 +67,24 @@ export default function Announce() {
           <section className="sp-card tp-announce">
             <form className="pp-form tp-form" onSubmit={submit} noValidate>
               <label>{t("Send to")}
-                <select value={course.id} onChange={(e) => { setCourseId(e.target.value); setDone(null); }}>
+                <select value={course.id} onChange={(e) => { setCourseId(e.target.value); setMentioned([]); setDone(null); }}>
                   {courses.map((c) => <option key={c.id} value={c.id}>{t(c.students === 1 ? "{title} ({n} student)" : "{title} ({n} students)", { title: t(c.title), n: num(c.students) })}</option>)}
                 </select>
               </label>
               <label>{t("Title")}<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} placeholder={t("e.g. Live class tonight")} /></label>
               <label>{t("Message")}<textarea rows={4} value={body} onChange={(e) => setBody(e.target.value)} maxLength={500} placeholder={t("Write your message to the students")} /><small>{body.length}/500</small></label>
+              <div className="tp-field">
+                <span className="tp-field__label">{t("Mention students")} <small>{t("Optional. They get a notice saying you mentioned them.")}</small></span>
+                <select value="" onChange={(e) => e.target.value && setMentioned((m) => [...m, e.target.value])} disabled={inCourse.length === chips.length} aria-label={t("Mention students")}>
+                  <option value="">{inCourse.length ? t("Choose a student…") : t("No student has joined this course yet.")}</option>
+                  {inCourse.filter((u) => !mentioned.includes(u.id)).map((u) => <option key={u.id} value={u.id}>{t(u.name)}</option>)}
+                </select>
+                {chips.length > 0 && (
+                  <ul className="tp-chips">
+                    {chips.map((u) => <li key={u.id}><mark className="ct__at">@{u.name}</mark><button type="button" aria-label={t("Remove {name}", { name: t(u.name) })} onClick={() => setMentioned((m) => m.filter((x) => x !== u.id))}><Icon name="close" size={12} /></button></li>)}
+                  </ul>
+                )}
+              </div>
               <div className="tp-allow">
                 <div><strong>{t("Allow comments")}</strong><small>{t("Students can write a question or a problem under this announcement, and you can reply.")}</small></div>
                 <button type="button" className={`pp-switch ${comments ? "is-on" : ""}`} role="switch" aria-checked={comments} aria-label={t("Allow comments")} onClick={() => setComments((c) => !c)}><i /></button>

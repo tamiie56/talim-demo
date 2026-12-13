@@ -15,7 +15,7 @@ export default function NoticeModal({ notice, role, onClose }) {
     <Modal title={nt(t, notice, "title")} onClose={onClose}>
       <p className="nm__date">{nd(t, date, notice)}</p>
       <p className="nm__body">{nt(t, notice, "body")}</p>
-      {notice.vars?.announcementId && role !== "parent" && <AnnouncementThread id={notice.vars.announcementId} />}
+      {notice.vars?.announcementId && role !== "parent" && <AnnouncementThread id={notice.vars.announcementId} post={!!notice.vars.kind} />}
       <div className="pp-form__row nm__act">
         {action && <button type="button" className="btn btn--primary" onClick={go}>{t(action.label)} <Icon name="right" size={15} /></button>}
         <button type="button" className="btn btn--ghost" onClick={onClose}>{t("Close")}</button>
