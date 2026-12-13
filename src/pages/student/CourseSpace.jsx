@@ -4,7 +4,7 @@ import Icon from "../../components/Icon.jsx";
 import { useSession } from "../../lib/session.js";
 import { useDb } from "../../lib/db.js";
 import { useCourses, useCatalogReady } from "../../lib/catalog.js";
-import { useContent, upcoming, past, attendanceStats, homeworkState, submitHomework, uploadFiles, addLinks, deleteFile, deleteHomeworkLink, filesOf, linksOf, MAX_FILES, MAX_LINKS } from "../../lib/courseContent.js";
+import { useContent, upcoming, past, isLive, useTick, attendanceStats, homeworkState, submitHomework, uploadFiles, addLinks, deleteFile, deleteHomeworkLink, filesOf, linksOf, MAX_FILES, MAX_LINKS } from "../../lib/courseContent.js";
 import { FileList, FilePicker, LinkPicker } from "../../components/FileBits.jsx";
 import "../../parent.css";
 import "../../teacher.css";
@@ -16,6 +16,7 @@ const MARK = { present: "Present", late: "Late", absent: "Absent" };
 
 function Classes({ sessions, marks }) {
   const { t, datetime } = useI18n();
+  useTick(); // so "Live now" shows up when the time comes
   const up = upcoming(sessions);
   const old = past(sessions);
   return (
@@ -24,12 +25,18 @@ function Classes({ sessions, marks }) {
         <h3>{t("Upcoming classes")}</h3>
         {up.length === 0 ? <p className="pp-empty">{t("No upcoming class.")}</p> : (
           <ul className="tp-items">
-            {up.map((s) => (
-              <li key={s.id} className="tp-item">
-                <div className="tp-item__main"><strong>{s.title}</strong><small>{datetime(s.startsAt)}</small></div>
-                {s.link ? <a className="btn btn--primary sp-btn-sm" href={s.link} target="_blank" rel="noopener noreferrer">{t("Join class")}</a> : <span className="tp-pill">{t("Link not added yet")}</span>}
-              </li>
-            ))}
+            {up.map((s) => {
+              const live = isLive(s);
+              return (
+                <li key={s.id} className={`tp-item ${live ? "is-live" : ""}`}>
+                  <div className="tp-item__main">
+                    <strong>{s.title} {live && <span className="tp-live"><i aria-hidden="true" />{t("Live now")}</span>}</strong>
+                    <small>{datetime(s.startsAt)}</small>
+                  </div>
+                  {s.link ? <a className={`btn ${live ? "btn--primary" : "btn--ghost"} sp-btn-sm`} href={s.link} target="_blank" rel="noopener noreferrer"><Icon name="play" size={15} /> {live ? t("Join live class") : t("Join class")}</a> : <span className="tp-pill">{t("Link not added yet")}</span>}
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

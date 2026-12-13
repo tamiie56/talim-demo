@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { useDb, act, refresh } from "./db.js";
+import { api } from "./api.js";
 
 // Classes, attendance, homework and lecture notes of the courses teachers make (see contentFor() in server/api.js).
 // The server only sends each person what they may see: a teacher everything of their courses,
@@ -6,8 +8,21 @@ import { useDb, act, refresh } from "./db.js";
 export const useContent = () => useDb().content;
 
 const time = (x) => new Date(x).getTime();
-// a class counts as "upcoming" until an hour after it started
-export const isUpcoming = (s) => time(s.startsAt) >= Date.now() - 36e5;
+// a class counts as "upcoming" until two hours after it started
+export const isUpcoming = (s) => time(s.startsAt) >= Date.now() - 2 * 36e5;
+// ...and as "live" from 10 minutes before it starts until then
+export const isLive = (s) => { const d = Date.now() - time(s.startsAt); return d >= -10 * 6e4 && d <= 2 * 36e5; };
+// re-renders the page every `ms` so "Live now" appears and disappears by itself without a refresh
+export function useTick(ms = 30000) {
+  const [, set] = useState(0);
+  useEffect(() => { const id = setInterval(() => set((n) => n + 1), ms); return () => clearInterval(id); }, [ms]);
+}
+// a free video-call room nobody can guess (Jitsi Meet needs no account to join); the teacher may paste a Google Meet or Zoom link instead
+export function newRoomLink() {
+  const a = new Uint8Array(8);
+  crypto.getRandomValues(a);
+  return `https://meet.jit.si/Talim-${[...a].map((n) => "abcdefghijkmnpqrstuvwxyz23456789"[n % 32]).join("")}`;
+}
 export const upcoming = (sessions) => sessions.filter(isUpcoming).sort((a, b) => time(a.startsAt) - time(b.startsAt));
 export const past = (sessions) => sessions.filter((s) => !isUpcoming(s)).sort((a, b) => time(b.startsAt) - time(a.startsAt));
 
@@ -36,6 +51,7 @@ export const deleteHomework = (id) => act("/teacher/homework/delete", { id });
 export const addNote = (b) => act("/teacher/notes", b);
 export const deleteNote = (id) => act("/teacher/notes/delete", { id });
 export const addVideo = (b) => act("/teacher/videos", b); // { courseId, title, details, url }
+export const updateSession = (b) => act("/teacher/sessions/update", b); // { id, title, startsAt, link }
 export const updateVideo = (b) => act("/teacher/videos/update", b); // { id, title, details, url }
 export const deleteVideo = (id) => act("/teacher/videos/delete", { id });
 export const submitHomework = (homeworkId, note) => act("/student/homework/submit", { homeworkId, note });
@@ -74,6 +90,28 @@ export function cleanUrl(raw) {
 }
 // A video link that can play inside the page: { src, thumb } for YouTube, Vimeo and Google Drive; null for any other website
 // (those open in a new tab). Only these hosts are ever put in an iframe.
+// an uploaded video file (stored in Vercel Blob) plays in the browser's own player
+export const isUploadedVideo = (url) => { try { return new URL(url).hostname.endsWith(".blob.vercel-storage.com"); } catch (e) { return false; } };
+export const MAX_VIDEO = 1024 * 1024 * 1024;
+export const VIDEO_TYPES = "video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v";
+// is video upload switched on on this site? (needs BLOB_READ_WRITE_TOKEN on the server)
+export const videoUploadEnabled = async () => { const r = await api("/teacher/videos/upload-status", { method: "GET" }); return r.enabled === true; };
+// send a video file straight to Vercel Blob (too big for our own server); resolves { url } or { error }
+export async function uploadVideoFile(courseId, file, onProgress) {
+  if (!/\.(mp4|webm|mov|m4v)$/i.test(file.name)) return { error: "Choose an MP4, WebM or MOV video." };
+  if (file.size > MAX_VIDEO) return { error: "Video must be 1 GB or smaller. Upload it to YouTube or Google Drive and add the link instead." };
+  try {
+    const { upload } = await import("@vercel/blob/client"); // loaded only when a video is uploaded
+    const safe = file.name.replace(/[^\w.-]+/g, "_").slice(-80);
+    const blob = await upload(`videos/${courseId}/${safe}`, file, {
+      access: "public", handleUploadUrl: "/api/teacher/videos/upload-url", clientPayload: JSON.stringify({ courseId }),
+      multipart: file.size > 20 * 1024 * 1024, onUploadProgress: (e) => onProgress?.(Math.round(e.percentage)),
+    });
+    return { url: blob.url };
+  } catch (e) {
+    return { error: "The video could not be uploaded. Check your internet and try again." };
+  }
+}
 export function videoEmbed(url) {
   let u;
   try { u = new URL(url); } catch (e) { return null; }

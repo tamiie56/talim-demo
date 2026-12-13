@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import Icon from "../../components/Icon.jsx";
 import Modal from "../parent/Modal.jsx";
 import { Avatar } from "../parent/shared.jsx";
 import { useTeacher } from "../../lib/teacher.js";
-import { useContent, upcoming, past, attendanceStats, addSession, deleteSession, saveAttendance, addHomework, updateHomework, deleteHomework, addNote, deleteNote, addVideo, updateVideo, deleteVideo, toIso, toLocalInput, uploadFiles, addLinks, deleteFile, deleteHomeworkLink, filesOf, linksOf } from "../../lib/courseContent.js";
+import { useContent, upcoming, past, isLive, useTick, newRoomLink, updateSession, uploadVideoFile, videoUploadEnabled, isUploadedVideo, VIDEO_TYPES, MAX_VIDEO, attendanceStats, addSession, deleteSession, saveAttendance, addHomework, updateHomework, deleteHomework, addNote, deleteNote, addVideo, updateVideo, deleteVideo, toIso, toLocalInput, uploadFiles, addLinks, sizeText, deleteFile, deleteHomeworkLink, filesOf, linksOf } from "../../lib/courseContent.js";
 import { FileList, FilePicker, LinkPicker, AddFiles, AddLinks } from "../../components/FileBits.jsx";
 import VideoCard from "../../components/VideoBits.jsx";
 import { useI18n } from "../../i18n/index.jsx";
@@ -76,27 +76,80 @@ function AttendanceModal({ session, students, marks, onClose }) {
 }
 
 /* ---------------- classes ---------------- */
+// how to get a class link: paste one, make a free room here, or open Google Meet to start a meeting and copy its link
+function RoomLink({ value, onChange }) {
+  const { t } = useI18n();
+  return (
+    <div className="tp-field">
+      <span>{t("Class link")} <small>{t("Paste a Meet or Zoom link, or make a free room link.")}</small></span>
+      <input type="url" value={value} onChange={(e) => onChange(e.target.value)} placeholder="https://" inputMode="url" autoCapitalize="none" />
+      <div className="tp-roomrow">
+        <button type="button" className="btn btn--ghost sp-btn-sm" onClick={() => onChange(newRoomLink())}><Icon name="link" size={15} /> {t("Make a free room link")}</button>
+        <a className="btn btn--ghost sp-btn-sm" href="https://meet.new" target="_blank" rel="noopener noreferrer"><Icon name="play" size={15} /> {t("Create a Google Meet")}</a>
+      </div>
+    </div>
+  );
+}
+
+// change a class that is already scheduled (for example to add the link later)
+function EditSession({ s, onDone }) {
+  const { t } = useI18n();
+  const [f, setF] = useState({ title: s.title, startsAt: toLocalInput(s.startsAt), link: s.link || "" });
+  const { err, busy, run } = useSubmit(() => updateSession({ id: s.id, title: f.title, startsAt: toIso(f.startsAt), link: f.link }), onDone);
+  const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
+  return (
+    <form className="pp-form tp-form tp-edit" onSubmit={run} noValidate>
+      <div className="tp-two">
+        <label>{t("Class title")}<input value={f.title} onChange={set("title")} maxLength={100} /></label>
+        <label>{t("Date and time")}<input type="datetime-local" value={f.startsAt} onChange={set("startsAt")} /></label>
+      </div>
+      <RoomLink value={f.link} onChange={(link) => setF((x) => ({ ...x, link }))} />
+      {err && <p className="am__err" role="alert">{t(err)}</p>}
+      <div className="pp-form__row">
+        <button className="btn btn--primary sp-btn-sm" type="submit" disabled={busy}>{t("Save changes")}</button>
+        <button className="btn btn--ghost sp-btn-sm" type="button" onClick={onDone}>{t("Cancel")}</button>
+      </div>
+    </form>
+  );
+}
+
+function LivePill() {
+  const { t } = useI18n();
+  return <span className="tp-live"><i aria-hidden="true" />{t("Live now")}</span>;
+}
+
 function ClassesTab({ course, students }) {
   const { t, datetime, num } = useI18n();
   const content = useContent();
+  useTick(); // so "Live now" shows up when the time comes
   const sessions = content.sessions.filter((s) => s.courseId === course.id);
-  const [f, setF] = useState({ title: "", startsAt: "", link: "" });
+  const BLANK = { title: "", startsAt: "", link: "" };
+  const [mode, setMode] = useState("now"); // now: a live class that starts at once; later: scheduled for a date and time
+  const [f, setF] = useState(BLANK);
   const [open, setOpen] = useState(null); // class whose attendance is being taken
-  const { err, busy, run } = useSubmit(() => addSession({ courseId: course.id, title: f.title, startsAt: toIso(f.startsAt), link: f.link }), () => setF({ title: "", startsAt: "", link: "" }));
+  const [editId, setEditId] = useState(null); // class whose title, time or link is being changed
+  const { err, busy, run } = useSubmit(
+    () => addSession({ courseId: course.id, title: f.title, startsAt: mode === "now" ? new Date().toISOString() : toIso(f.startsAt), link: f.link.trim() || (mode === "now" ? newRoomLink() : "") }),
+    () => setF(BLANK),
+  );
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
   const taken = (s) => content.attendance.filter((a) => a.sessionId === s.id);
   const row = (s) => {
+    if (editId === s.id) return <li key={s.id} className="tp-item"><EditSession s={s} onDone={() => setEditId(null)} /></li>;
     const marks = taken(s);
     const here = marks.filter((m) => m.status !== "absent").length;
+    const live = isLive(s);
     return (
-      <li key={s.id} className="tp-item">
+      <li key={s.id} className={`tp-item ${live ? "is-live" : ""}`}>
         <div className="tp-item__main">
-          <strong>{s.title}</strong>
-          <small>{datetime(s.startsAt)}{s.link && <> · <a href={s.link} target="_blank" rel="noopener noreferrer">{t("Class link")}</a></>}</small>
+          <strong>{s.title} {live && <LivePill />}</strong>
+          <small>{datetime(s.startsAt)}{s.link ? ` · ${t("Class link added")}` : ` · ${t("No link yet")}`}</small>
           {marks.length > 0 && <small>{t("{here} of {n} students attended", { here: num(here), n: num(marks.length) })}</small>}
         </div>
         <div className="pp-row__act">
+          {s.link && <a className={`btn ${live ? "btn--primary" : "btn--ghost"} sp-btn-sm`} href={s.link} target="_blank" rel="noopener noreferrer"><Icon name="play" size={15} /> {live ? t("Start class") : t("Open link")}</a>}
           <button className="btn btn--ghost sp-btn-sm" onClick={() => setOpen(s)}><Icon name="check" size={15} /> {marks.length ? t("Edit attendance") : t("Take attendance")}</button>
+          <button className="btn btn--ghost sp-btn-sm" onClick={() => setEditId(s.id)}><Icon name="edit" size={15} /> {t("Edit")}</button>
           <ConfirmButton label={t("Delete")} onConfirm={() => deleteSession(s.id)} />
         </div>
       </li>
@@ -108,15 +161,20 @@ function ClassesTab({ course, students }) {
   return (
     <>
       <section className="sp-card">
-        <h3>{t("Schedule a class")}</h3>
+        <h3>{t("Live classes")}</h3>
+        <div className="pp-seg tp-mode" role="group" aria-label={t("When")}>
+          <button type="button" className={mode === "now" ? "is-on" : ""} onClick={() => setMode("now")}>{t("Go live now")}</button>
+          <button type="button" className={mode === "later" ? "is-on" : ""} onClick={() => setMode("later")}>{t("Schedule for later")}</button>
+        </div>
+        <p className="pp-form__note tp-hint">{mode === "now" ? t("Students get a notice at once. If you add no link, a free room link is made for you.") : t("Students see the class in their course and get a notice.")}</p>
         <form className="pp-form tp-form" onSubmit={run} noValidate>
           <div className="tp-two">
             <label>{t("Class title")}<input value={f.title} onChange={set("title")} maxLength={100} placeholder={t("e.g. Chapter 1: Motion")} /></label>
-            <label>{t("Date and time")}<input type="datetime-local" value={f.startsAt} onChange={set("startsAt")} /></label>
+            {mode === "later" && <label>{t("Date and time")}<input type="datetime-local" value={f.startsAt} onChange={set("startsAt")} /></label>}
           </div>
-          <label>{t("Class link")} <small>{t("Optional. Meet, Zoom or any link students can open.")}</small><input type="url" value={f.link} onChange={set("link")} placeholder="https://" /></label>
+          <RoomLink value={f.link} onChange={(link) => setF((s) => ({ ...s, link }))} />
           {err && <p className="am__err" role="alert">{t(err)}</p>}
-          <div className="pp-form__row"><button className="btn btn--primary" type="submit" disabled={busy}>{t("Schedule class")}</button></div>
+          <div className="pp-form__row"><button className="btn btn--primary" type="submit" disabled={busy}>{mode === "now" ? t("Go live now") : t("Schedule class")}</button></div>
         </form>
       </section>
 
@@ -136,23 +194,68 @@ function ClassesTab({ course, students }) {
 }
 
 /* ---------------- recorded video lessons ---------------- */
-// the same fields for adding a video and for changing one
-function VideoForm({ start, submitLabel, onSave, onCancel }) {
+// the same fields for adding a video and for changing one.
+// Adding: upload a video file (when the site has Vercel Blob) or paste a YouTube / Google Drive / Vimeo link.
+function VideoForm({ course, start, allowUpload, uploaded, submitLabel, onSave, onCancel }) {
   const { t } = useI18n();
   const [f, setF] = useState(start);
-  const { err, busy, run } = useSubmit(() => onSave(f), () => { setF(start); onCancel?.(); });
+  const [mode, setMode] = useState("upload"); // upload | link
+  const [file, setFile] = useState(null);
+  const [pct, setPct] = useState(0);
+  const [canUpload, setCanUpload] = useState(null); // null: asking the server, true/false: is video upload switched on
+  const input = useRef(null);
+  useEffect(() => { if (allowUpload) videoUploadEnabled().then(setCanUpload); }, [allowUpload]);
+  const up = allowUpload && canUpload === true && mode === "upload";
+  const submit = async () => {
+    let url = f.url;
+    if (up) {
+      if (!file) return { error: "Choose a video file." };
+      if (f.title.trim().length < 3) return { error: "Video title must be 3 to 100 characters." }; // checked first, so no file is uploaded for nothing
+      setPct(0);
+      const res = await uploadVideoFile(course.id, file, setPct);
+      if (res.error) return res;
+      url = res.url;
+    }
+    return onSave({ ...f, url });
+  };
+  const { err, busy, run } = useSubmit(submit, () => { setF(start); setFile(null); setPct(0); onCancel?.(); });
   const set = (k) => (e) => setF((s) => ({ ...s, [k]: e.target.value }));
+  const pick = (e) => { const x = e.target.files[0]; e.target.value = ""; if (x) setFile(x); };
   return (
     <form className="pp-form tp-form" onSubmit={run} noValidate>
-      <div className="tp-two">
-        <label>{t("Video title")}<input value={f.title} onChange={set("title")} maxLength={100} placeholder={t("e.g. Chapter 1: Motion, part 1")} /></label>
-        <label>{t("Video link")}<input type="url" value={f.url} onChange={set("url")} placeholder="https://" inputMode="url" autoCapitalize="none" /></label>
-      </div>
+      <label>{t("Video title")}<input value={f.title} onChange={set("title")} maxLength={100} placeholder={t("e.g. Chapter 1: Motion, part 1")} /></label>
+
+      {uploaded ? <p className="pp-form__note">{t("This is an uploaded video file. You can change its title and details.")}</p> : (
+        <div className="tp-field">
+          <span>{t("Video")}</span>
+          {allowUpload && canUpload && (
+            <div className="pp-seg tp-mode" role="group" aria-label={t("Video")}>
+              <button type="button" className={mode === "upload" ? "is-on" : ""} onClick={() => setMode("upload")}>{t("Upload a video")}</button>
+              <button type="button" className={mode === "link" ? "is-on" : ""} onClick={() => setMode("link")}>{t("Paste a link")}</button>
+            </div>
+          )}
+          {up ? (
+            <div className="tp-pick">
+              <input ref={input} type="file" accept={VIDEO_TYPES} hidden onChange={pick} />
+              <button type="button" className="btn btn--ghost sp-btn-sm" onClick={() => input.current?.click()} disabled={busy}><Icon name="plus" size={15} /> {file ? t("Choose another video") : t("Choose video file")}</button>
+              {file && <small className="tp-filename"><Icon name="play" size={14} /> {file.name} · {sizeText(file.size)}</small>}
+              <small className="tp-hint">{t("MP4, WebM or MOV, up to 1 GB.")}</small>
+              {busy && <div className="tp-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><i style={{ width: `${pct}%` }} /></div>}
+            </div>
+          ) : (
+            <>
+              <input type="url" value={f.url} onChange={set("url")} placeholder="https://" inputMode="url" autoCapitalize="none" aria-label={t("Video link")} />
+              {allowUpload && canUpload === false && <small className="tp-hint">{t("Video upload is not switched on for this site yet. Paste a YouTube or Google Drive link for now.")}</small>}
+            </>
+          )}
+        </div>
+      )}
+
       <label>{t("Details")} <small>{t("Optional.")}</small><textarea rows={2} value={f.details} onChange={set("details")} maxLength={2000} placeholder={t("What will students learn in this video?")} /></label>
       {err && <p className="am__err" role="alert">{t(err)}</p>}
       <div className="pp-form__row">
-        <button className="btn btn--primary" type="submit" disabled={busy}>{submitLabel}</button>
-        {onCancel && <button className="btn btn--ghost" type="button" onClick={onCancel}>{t("Cancel")}</button>}
+        <button className="btn btn--primary" type="submit" disabled={busy}>{busy && up ? t("Uploading… {n}%", { n: pct }) : submitLabel}</button>
+        {onCancel && <button className="btn btn--ghost" type="button" onClick={onCancel} disabled={busy}>{t("Cancel")}</button>}
       </div>
     </form>
   );
@@ -167,8 +270,8 @@ function VideosTab({ course }) {
     <>
       <section className="sp-card">
         <h3>{t("Add a video lesson")}</h3>
-        <p className="pp-form__note tp-hint">{t("Upload your video to YouTube (Unlisted works well) or Google Drive, then paste its link here. Students watch it inside this course.")}</p>
-        <VideoForm start={{ title: "", url: "", details: "" }} submitLabel={t("Add video")} onSave={(f) => addVideo({ courseId: course.id, ...f })} />
+        <p className="pp-form__note tp-hint">{t("Upload your video here, or paste a YouTube (Unlisted works well) or Google Drive link. Students watch it inside this course.")}</p>
+        <VideoForm course={course} allowUpload start={{ title: "", url: "", details: "" }} submitLabel={t("Add video")} onSave={(f) => addVideo({ courseId: course.id, ...f })} />
       </section>
 
       <section className="sp-card">
@@ -176,7 +279,7 @@ function VideosTab({ course }) {
         {list.length === 0 ? <p className="pp-empty">{t("No video lesson yet.")}</p> : (
           <ul className="tp-videos">
             {list.map((v) => editId === v.id
-              ? <li key={v.id} className="tp-video"><VideoForm start={{ title: v.title, url: v.url, details: v.details }} submitLabel={t("Save changes")} onSave={(f) => updateVideo({ id: v.id, ...f })} onCancel={() => setEditId(null)} /></li>
+              ? <li key={v.id} className="tp-video"><VideoForm course={course} uploaded={isUploadedVideo(v.url)} start={{ title: v.title, url: v.url, details: v.details }} submitLabel={t("Save changes")} onSave={(f) => updateVideo({ id: v.id, ...f })} onCancel={() => setEditId(null)} /></li>
               : <VideoCard key={v.id} video={v} actions={<>
                   <button type="button" className="btn btn--ghost sp-btn-sm" onClick={() => setEditId(v.id)}><Icon name="edit" size={15} /> {t("Edit")}</button>
                   <ConfirmButton label={t("Delete")} onConfirm={() => deleteVideo(v.id)} />

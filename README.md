@@ -18,6 +18,9 @@ Sign-up, login, parent <-> student links, purchases and notices are handled by a
 ### Other Node hosts
 `npm run build`, then `DATABASE_URL=... npm start` (port `3000`, change with `PORT`). Behind a reverse proxy set `TRUST_PROXY=1` so login limits use the real visitor IP, and serve the site over https.
 
+### Video upload (optional)
+Videos are too big to send through the API (Vercel allows 4.5 MB per request), so the browser sends them straight to **Vercel Blob**. To switch it on: Vercel project -> **Storage** -> **Create** -> **Blob** -> connect it to the project (this adds `BLOB_READ_WRITE_TOKEN`), then redeploy. Locally put the same token in `.env`. Without it the upload option is hidden and teachers add videos as links. Uploaded files are public links that nobody can guess (random name); they are deleted when the video or the course is deleted. Blob storage and traffic are billed by Vercel after its free allowance.
+
 ### Notes
 - Passwords are hashed with scrypt on the server. The login lives in an HttpOnly cookie.
 - Login/signup rate limits are stored in the database, so they hold across serverless instances.
@@ -28,7 +31,8 @@ Teachers sign up at `/teacher/signup` (name, email or phone, subject, password) 
 
 ### Inside a teacher's course
 Open a course in the teacher panel (**My courses → Open**) to manage:
-- **Classes:** schedule live classes (date, time, optional Meet/Zoom link) and take **attendance** (present / late / absent). Recorded video lessons are marked "Coming soon".
+- **Classes (live classes):** press **Go live now** (students get a notice at once) or **Schedule for later**. The class link can be a Google Meet or Zoom link you paste, or a free room link made with one button (Jitsi Meet, no account needed to join). A class shows **Live now** from 10 minutes before it starts, and students get a **Join live class** button. Classes can be edited later (for example to add the link), and attendance is taken per class (present / late / absent).
+- **Video lessons:** upload a video file (MP4, WebM or MOV, up to 1 GB) or paste a YouTube, Google Drive or Vimeo link. Students watch it inside the course. Uploads need Vercel Blob, see below.
 - **Homework:** set a last date and attach photos/PDFs (up to 5 files, 4 MB each). Students hand in with a note and their own photos/PDFs; the teacher sees who has and has not, and opens each file. Photos are shrunk in the browser before upload. Files are stored in the Neon database (`homework_files`), so keep an eye on the 0.5 GB free storage; only the teacher, the students of that course and the linked parents can open them.
 - **Lecture notes:** text and/or a link to a PDF or document (files are linked, not uploaded).
 - **Students:** attendance % and homework count per student.

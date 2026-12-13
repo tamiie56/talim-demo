@@ -73,6 +73,17 @@ const attendanceRow = (r) => ({ sessionId: r.session_id, studentId: r.student_id
 const submissionRow = (r) => ({ homeworkId: r.homework_id, studentId: r.student_id, note: r.note || "", submittedAt: iso(r.submitted_at) });
 const fileRow = (r) => ({ id: r.id, homeworkId: r.homework_id, studentId: r.student_id || null, name: r.name, mime: r.mime, size: Number(r.size), createdAt: iso(r.created_at) });
 const linkOfRow = (r) => ({ id: r.id, homeworkId: r.homework_id, studentId: r.student_id || null, url: r.url, title: r.title || "", createdAt: iso(r.created_at) });
+// Uploaded videos live in Vercel Blob (see /teacher/videos/upload-url); their link always has this host
+const isBlobUrl = (u) => { try { return new URL(u).hostname.endsWith(".blob.vercel-storage.com"); } catch (e) { return false; } };
+const MAX_VIDEO = 1024 * 1024 * 1024; // 1 GB per uploaded video
+const blobDelete = async (urls) => { // best effort: a leftover file must never break deleting a video
+  const list = urls.filter(isBlobUrl);
+  if (!list.length || !process.env.BLOB_READ_WRITE_TOKEN) return;
+  try {
+    const { del } = await import("@vercel/blob");
+    await Promise.race([del(list), new Promise((_, no) => setTimeout(() => no(new Error("timed out")), 5000))]); // never keep the teacher waiting for it
+  } catch (e) { console.error("[talim] could not delete video file:", e?.message || e); }
+};
 const videoRow = (r) => ({ id: r.id, courseId: r.course_id, title: r.title, details: r.details || "", url: r.url, createdAt: iso(r.created_at) });
 const EMPTY_CONTENT = { sessions: [], attendance: [], homework: [], submissions: [], notes: [], files: [], links: [], videos: [] };
 
@@ -539,7 +550,9 @@ export function createApi({ query }) {
     const own = await query("SELECT 1 FROM teacher_courses WHERE id = $1 AND teacher_id = $2", [id, user.id]);
     if (!own.length) fail(404, "This course was not found.");
     if ((await query("SELECT 1 FROM purchases WHERE course_id = $1 LIMIT 1", [id])).length) fail(409, "Students have already joined this course, so it cannot be deleted.");
+    const files = await query("SELECT url FROM course_videos WHERE course_id = $1", [id]);
     await query("DELETE FROM teacher_courses WHERE id = $1", [id]);
+    await blobDelete(files.map((x) => x.url));
     return { ok: true };
   });
 
@@ -593,7 +606,19 @@ export function createApi({ query }) {
     const link = linkIn(body.link);
     await limitOf("course_sessions", course.id, 300);
     await query("INSERT INTO course_sessions (id, course_id, title, starts_at, link) VALUES ($1,$2,$3,$4,$5)", [newId("cs"), course.id, title, startsAt, link]);
-    await notifyBuyers(course, { title: "New class scheduled", body: "{title} in {course}.", vars: { title } });
+    // a class that starts within 15 minutes is a live class: tell the students to join now
+    if (Math.abs(new Date(startsAt).getTime() - Date.now()) <= 15 * 60e3) await notifyBuyers(course, { title: "Live class started", body: "{title} in {course} is live now. Join from the Classes tab.", vars: { title } });
+    else await notifyBuyers(course, { title: "New class scheduled", body: "{title} in {course}.", vars: { title } });
+    return { ok: true };
+  });
+  // change the title, time or link of a class that is already scheduled (for example to add the link later)
+  route("POST", "/teacher/sessions/update", { role: "teacher" }, async ({ user, body }) => {
+    const id = String(body.id ?? "");
+    if (!(await query(ownedBy("course_sessions"), [id, user.id])).length) fail(404, "Not found.");
+    const title = textIn(body.title, 3, 100, "Class title must be 3 to 100 characters.");
+    const startsAt = dateIn(body.startsAt, "Pick the date and time of the class.");
+    const link = linkIn(body.link);
+    await query("UPDATE course_sessions SET title = $2, starts_at = $3, link = $4 WHERE id = $1", [id, title, startsAt, link]);
     return { ok: true };
   });
   route("POST", "/teacher/sessions/delete", { role: "teacher" }, async ({ user, body }) => {
@@ -681,6 +706,7 @@ export function createApi({ query }) {
     const details = String(body.details ?? "").trim().slice(0, 2000);
     const url = linkIn(body.url);
     if (!url) fail(400, "Paste the link of the video.");
+    if (isBlobUrl(url) && !new URL(url).pathname.startsWith(`/videos/${course.id}/`)) fail(400, "Paste the link of the video."); // only files uploaded for this course
     await limitOf("course_videos", course.id, 300);
     await query("INSERT INTO course_videos (id, course_id, title, details, url) VALUES ($1,$2,$3,$4,$5)", [newId("cv"), course.id, title, details, url]);
     await notifyBuyers(course, { title: "New video lesson", body: "{title} in {course}.", vars: { title } });
@@ -688,19 +714,52 @@ export function createApi({ query }) {
   });
   route("POST", "/teacher/videos/update", { role: "teacher" }, async ({ user, body }) => {
     const id = String(body.id ?? "");
-    if (!(await query(ownedBy("course_videos"), [id, user.id])).length) fail(404, "Not found.");
+    const old = (await query("SELECT t.url FROM course_videos t JOIN teacher_courses c ON c.id = t.course_id WHERE t.id = $1 AND c.teacher_id = $2", [id, user.id]))[0];
+    if (!old) fail(404, "Not found.");
     const title = textIn(body.title, 3, 100, "Video title must be 3 to 100 characters.");
     const details = String(body.details ?? "").trim().slice(0, 2000);
-    const url = linkIn(body.url);
-    if (!url) fail(400, "Paste the link of the video.");
+    let url = old.url;
+    if (!isBlobUrl(old.url)) { // a pasted link can be changed; an uploaded file cannot (upload a new video instead)
+      url = linkIn(body.url);
+      if (!url) fail(400, "Paste the link of the video.");
+      if (isBlobUrl(url)) fail(400, "Paste the link of the video.");
+    }
     await query("UPDATE course_videos SET title = $2, details = $3, url = $4 WHERE id = $1", [id, title, details, url]);
     return { ok: true };
   });
   route("POST", "/teacher/videos/delete", { role: "teacher" }, async ({ user, body }) => {
     const id = String(body.id ?? "");
-    if (!(await query(ownedBy("course_videos"), [id, user.id])).length) fail(404, "Not found.");
+    const old = (await query("SELECT t.url FROM course_videos t JOIN teacher_courses c ON c.id = t.course_id WHERE t.id = $1 AND c.teacher_id = $2", [id, user.id]))[0];
+    if (!old) fail(404, "Not found.");
     await query("DELETE FROM course_videos WHERE id = $1", [id]);
+    await blobDelete([old.url]);
     return { ok: true };
+  });
+
+  // Uploading a video file. A video is too big for one request on Vercel (4.5 MB), so the browser sends it straight to
+  // Vercel Blob. This route only checks who is uploading and hands out a short-lived upload token. It needs the
+  // BLOB_READ_WRITE_TOKEN environment variable (Vercel -> Storage -> Create -> Blob, connect it to the project).
+  route("GET", "/teacher/videos/upload-status", { role: "teacher" }, async () => ({ enabled: Boolean(process.env.BLOB_READ_WRITE_TOKEN) }));
+  route("POST", "/teacher/videos/upload-url", { role: "teacher" }, async ({ req, user, body }) => {
+    if (!process.env.BLOB_READ_WRITE_TOKEN) fail(503, "Video upload is not set up on this site yet. Add the video as a link instead.");
+    if (!(await allow(`videoup|${user.id}`, 40, 3600e3))) fail(429, "Too many uploads. Please wait a while and try again.");
+    const { handleUpload } = await import("@vercel/blob/client");
+    try {
+      return await handleUpload({
+        request: req, body,
+        onBeforeGenerateToken: async (pathname, clientPayload) => {
+          let courseId = "";
+          try { courseId = String(JSON.parse(clientPayload || "{}").courseId ?? ""); } catch (e) { /* no payload */ }
+          const course = await ownCourse(user, courseId);
+          if (!pathname.startsWith(`videos/${course.id}/`) || pathname.includes("..")) fail(400, "Not allowed.");
+          return { allowedContentTypes: ["video/mp4", "video/webm", "video/quicktime", "video/x-m4v"], maximumSizeInBytes: MAX_VIDEO, addRandomSuffix: true };
+        },
+      });
+    } catch (e) {
+      if (e instanceof HttpError) throw e;
+      console.error("[talim] video upload token:", e?.message || e);
+      fail(400, "Could not start the upload. Please try again.");
+    }
   });
 
   // a student hands in (or updates) a homework of a course they joined

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import Icon from "./Icon.jsx";
-import { videoEmbed, hostOf } from "../lib/courseContent.js";
+import { videoEmbed, isUploadedVideo, hostOf } from "../lib/courseContent.js";
 import { useI18n } from "../i18n/index.jsx";
 
 // One recorded video lesson. YouTube, Vimeo and Google Drive links play inside the page when "Watch" is pressed
@@ -10,7 +10,8 @@ export default function VideoCard({ video, actions }) {
   const { t, datetime } = useI18n();
   const [open, setOpen] = useState(false);
   const [noThumb, setNoThumb] = useState(false); // the picture of a YouTube video may not load (offline, blocked): show the plain play button then
-  const embed = videoEmbed(video.url);
+  const uploaded = isUploadedVideo(video.url);
+  const embed = uploaded ? { file: video.url } : videoEmbed(video.url); // an uploaded file plays in the browser's own player
   return (
     <li className="tp-video">
       <div className="tp-video__row">
@@ -20,7 +21,7 @@ export default function VideoCard({ video, actions }) {
         </button>
         <div className="tp-video__main">
           <strong>{video.title}</strong>
-          <small>{datetime(video.createdAt)} · {hostOf(video.url)}</small>
+          <small>{datetime(video.createdAt)} · {uploaded ? t("Uploaded video") : hostOf(video.url)}</small>
           {video.details && <p className="tp-details">{video.details}</p>}
           <div className="pp-row__act tp-video__act">
             {embed
@@ -32,8 +33,12 @@ export default function VideoCard({ video, actions }) {
       </div>
       {open && embed && (
         <div className="tp-video__player">
-          <iframe src={embed.src} title={video.title} loading="lazy" allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
-          <a href={video.url} target="_blank" rel="noopener noreferrer" className="tp-video__ext">{t("Not playing? Open the video")}</a>
+          {embed.file
+            ? <video src={embed.file} controls autoPlay playsInline preload="metadata" controlsList="nodownload" />
+            : <>
+                <iframe src={embed.src} title={video.title} loading="lazy" allow="accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />
+                <a href={video.url} target="_blank" rel="noopener noreferrer" className="tp-video__ext">{t("Not playing? Open the video")}</a>
+              </>}
         </div>
       )}
     </li>
