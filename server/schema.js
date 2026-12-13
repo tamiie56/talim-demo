@@ -1,5 +1,5 @@
 // Database tables. Created automatically the first time the API runs (see ensureSchema in api.js).
-export const LAST_TABLE = "student_remarks"; // created last: if it exists, everything before it does too
+export const LAST_TABLE = "announcement_comments"; // created last: if it exists, everything before it does too
 
 export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -190,12 +190,34 @@ export const SCHEMA = [
     data bytea NOT NULL,
     PRIMARY KEY (file_id, idx)
   )`,
-  // a teacher's private note about one of their students (created last, so an existing database that only has the tables above gets it too)
-  `CREATE TABLE IF NOT EXISTS ${LAST_TABLE} (
+  // a teacher's private note about one of their students
+  `CREATE TABLE IF NOT EXISTS student_remarks (
     teacher_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     student_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     body text NOT NULL,
     updated_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (teacher_id, student_id)
   )`,
+  // announcements to a course (students also get a notice), with optional comments like Google Classroom
+  `CREATE TABLE IF NOT EXISTS announcements (
+    seq bigserial,
+    id text PRIMARY KEY,
+    teacher_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    course_id text NOT NULL REFERENCES teacher_courses(id) ON DELETE CASCADE,
+    title text NOT NULL,
+    body text NOT NULL,
+    allow_comments boolean NOT NULL DEFAULT true,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS announcements_course_idx ON announcements(course_id)`,
+  // created last, so an existing database that only has the tables above gets these too
+  `CREATE TABLE IF NOT EXISTS ${LAST_TABLE} (
+    seq bigserial,
+    id text PRIMARY KEY,
+    announcement_id text NOT NULL REFERENCES announcements(id) ON DELETE CASCADE,
+    user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    body text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS announcement_comments_ann_idx ON announcement_comments(announcement_id)`,
 ];

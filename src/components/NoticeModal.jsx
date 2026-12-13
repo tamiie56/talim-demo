@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import Icon from "./Icon.jsx";
 import Modal from "../pages/parent/Modal.jsx";
+import AnnouncementThread from "./AnnouncementThread.jsx";
 import { noticeAction, nt, nd } from "../lib/notices.js";
 import { useI18n } from "../i18n/index.jsx";
 
@@ -14,6 +15,7 @@ export default function NoticeModal({ notice, role, onClose }) {
     <Modal title={nt(t, notice, "title")} onClose={onClose}>
       <p className="nm__date">{nd(t, date, notice)}</p>
       <p className="nm__body">{nt(t, notice, "body")}</p>
+      {notice.vars?.announcementId && role !== "parent" && <AnnouncementThread id={notice.vars.announcementId} />}
       <div className="pp-form__row nm__act">
         {action && <button type="button" className="btn btn--primary" onClick={go}>{t(action.label)} <Icon name="right" size={15} /></button>}
         <button type="button" className="btn btn--ghost" onClick={onClose}>{t("Close")}</button>
