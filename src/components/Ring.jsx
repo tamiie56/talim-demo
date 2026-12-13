@@ -8,8 +8,9 @@ import { useI18n } from "../i18n/index.jsx";
 // A sphere of photo cards, in the style of the "Sphere" gallery on motion.dev (that one is Motion+ only,
 // so this is our own version): the cards are spread evenly over a sphere and lie flat on its surface
 // ("outward"), so the one in front faces you and the rest tilt away in 3D. Cards on the far side stay visible but faint.
-// Drag to turn it freely in any direction, a full 360 degrees both ways (over the top and upside down too), and let go to fling it;
-// it also turns by itself, leans to the pointer and stops while you hover a card. After a while without touching it, it eases back upright. In the intro (`burst`) the cards fly out past the camera.
+// It turns by itself a full 360 degrees in every direction: the Earth-like spin about its own axis, plus a slow tumble about an axis that
+// keeps drifting, so over time every side comes round to the front (over the top and upside down too). Drag to turn it freely any way
+// you like and let go to fling it; it goes on from wherever you left it. It leans to the pointer and stops while you hover a card. In the intro (`burst`) the cards fly out past the camera.
 // Like the Earth it turns about a tilted axis. Every card also makes one full 360 degree turn on its own
 // axis while it travels round the back of the sphere. Per frame the scene is rotated once; cards only update
 // their own spin and opacity.
@@ -19,7 +20,9 @@ export const RING_SLUGS = [
 ];
 
 const TAU = Math.PI * 2;
-const IDLE_RESET = 8000; // ms without a drag before the sphere eases back upright (0 = stay wherever it was left)
+const AUTO_TUMBLE = 0.14; // rad/s of the slow tumble (0.14 = one full flip over the top in about 45 s); 0 = only the Earth-like spin
+const TUMBLE_TURN = 0.06; // rad/s at which the tumble axis itself drifts round, so it does not always flip the same way
+const IDLE_RESET = 0; // ms without a drag before the sphere eases back upright; 0 = never, it just keeps turning from where it was left
 
 // Rotations as quaternions [w, x, y, z], so the sphere can be turned any way without the limits (and "flipping over" problems) of angles.
 const qAxis = (x, y, z, a) => { const h = Math.sin(a / 2); return [Math.cos(a / 2), x * h, y * h, z * h]; };
@@ -79,7 +82,7 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
   const scene = useRef(null);
   const els = useRef([]);
   const S = useRef({
-    yaw: YAW0, vyaw: 0, qd: [1, 0, 0, 0], wx: 0, wy: 0, idleAt: 0, spins: [], t0: null, b0: null, hover: false, mx: -1, my: -1, hoverCheck: 0, dragging: false, suppressUntil: 0,
+    yaw: YAW0, vyaw: 0, qd: [1, 0, 0, 0], wx: 0, wy: 0, vt: 0, ta: 0, idleAt: 0, spins: [], t0: null, b0: null, hover: false, mx: -1, my: -1, hoverCheck: 0, dragging: false, suppressUntil: 0,
     px: 0, py: 0, tx: 0, ty: 0, cw: 150, R: 220, lastR: -1, vis: true, still: false, render: null,
   });
   const live = useRef({ run, burst });
@@ -237,6 +240,12 @@ export default function Ring({ variant = "hero", run = true, burst = false, eage
         // stops quickly under the pointer, picks up again gently when it leaves
         s.vyaw += (target - s.vyaw) * Math.min(1, dt * (s.hover ? 5 : 1.8));
         s.yaw += s.vyaw * dt;
+        // the slow tumble (hero only): eases in, stops with the hover like the spin does
+        if (hero && AUTO_TUMBLE) {
+          s.vt += ((s.hover ? 0 : 1) - s.vt) * Math.min(1, dt * (s.hover ? 5 : 1.5));
+          s.ta += TUMBLE_TURN * dt;
+          s.qd = qNorm(qMul(qAxis(Math.cos(s.ta), Math.sin(s.ta), 0, AUTO_TUMBLE * s.vt * dt), s.qd));
+        }
         // a fling goes on turning, slowing down by itself
         if (Math.abs(s.wx) + Math.abs(s.wy) > 0.002) {
           s.qd = qNorm(qMul(qMul(qAxis(1, 0, 0, s.wx * dt), qAxis(0, 1, 0, s.wy * dt)), s.qd));

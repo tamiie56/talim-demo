@@ -1,5 +1,4 @@
 import { Link } from "react-router-dom";
-import Icon from "../../components/Icon.jsx";
 import { useTeacher } from "../../lib/teacher.js";
 import { useI18n } from "../../i18n/index.jsx";
 
@@ -13,8 +12,8 @@ export default function Earnings() {
       <header className="sp-sec"><h1>{t("Earnings")}</h1></header>
 
       <div className="sp-tiles pp-tiles2">
-        <div className="sp-card sp-tile tp-tile--hero"><span className="sp-ico"><Icon name="wallet" size={20} /></span><div><strong>{`৳${num(revenue)}`}</strong><small>{t("Total sales")}</small></div></div>
-        <div className="sp-card sp-tile"><span className="sp-ico"><Icon name="receipt" size={20} /></span><div><strong>{num(enrollments.length)}</strong><small>{t("Enrollments")}</small></div></div>
+        <div className="sp-card sp-tile"><strong>{`৳${num(revenue)}`}</strong><small>{t("Total sales")}</small></div>
+        <div className="sp-card sp-tile"><strong>{num(enrollments.length)}</strong><small>{t("Enrollments")}</small></div>
       </div>
 
       {enrollments.length === 0 ? (
