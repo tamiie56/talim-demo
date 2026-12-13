@@ -146,8 +146,8 @@ function Prep({ slug }) {
       <div className="sp-prep__row">
         <div className="sp-ring">
           <svg viewBox="0 0 120 120" width="116" height="116" aria-hidden="true">
-            <circle cx="60" cy="60" r={r} fill="none" stroke="#f1e4e4" strokeWidth="11" />
-            <circle cx="60" cy="60" r={r} fill="none" stroke="var(--red)" strokeWidth="11" strokeLinecap="round"
+            <circle cx="60" cy="60" r={r} fill="none" stroke="#e8e4f3" strokeWidth="11" />
+            <circle cx="60" cy="60" r={r} fill="none" stroke="var(--brand)" strokeWidth="11" strokeLinecap="round"
               strokeDasharray={c} strokeDashoffset={c * (1 - prep.progress / 100)} transform="rotate(-90 60 60)" />
           </svg>
           <div><strong>{num(prep.progress)}%</strong><small>{t("done")}</small></div>
