@@ -9,6 +9,7 @@ import { useNotices } from "../../lib/notices.js";
 import "../../student.css";
 import "../../parent.css";
 import "../../teacher.css";
+import "../../teacher-premium.css";
 import { useI18n } from "../../i18n/index.jsx";
 
 const ITEMS = [

@@ -113,7 +113,7 @@ export default function StudentDetail() {
       </section>
 
       <div className="sp-tiles">
-        {tiles.map(([ic, v, l]) => <div key={l} className="sp-card sp-tile"><span className="sp-ico"><Icon name={ic} size={20} /></span><strong>{v}</strong><small>{l}</small></div>)}
+        {tiles.map(([ic, v, l]) => <div key={l} className="sp-card sp-tile"><span className="sp-ico"><Icon name={ic} size={20} /></span><div><strong>{v}</strong><small>{l}</small></div></div>)}
       </div>
 
       {s.courses.map((c) => {
@@ -132,6 +132,8 @@ export default function StudentDetail() {
               <div><strong>{num(st.late)}</strong><small>{t("Late")}</small></div>
               <div><strong>{num(st.absent)}</strong><small>{t("Absent")}</small></div>
             </div>
+
+            <div className="tp-meter" role="img" aria-label={`${t("Attendance")}: ${st.total ? st.pct : 0}%`}><i style={{ width: `${st.pct}%` }} /></div>
 
             <h4 className="tp-sub">{t("Classes")}</h4>
             {sessions.length === 0 ? <p className="pp-empty">{t("No class yet.")}</p> : (

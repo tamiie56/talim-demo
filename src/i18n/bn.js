@@ -817,4 +817,7 @@ export const bn = {
   "No class yet.": "এখনও কোনো ক্লাস নেই।",
   "This student was not found.": "এই শিক্ষার্থীকে পাওয়া যায়নি।",
   "The note can be up to 1000 characters.": "নোট সর্বোচ্চ ১০০০ অক্ষরের হতে পারে।",
+  "Today": "আজ",
+  "Enrollments this week": "এই সপ্তাহের ভর্তি",
+  "Unread notices": "না-পড়া নোটিশ",
 };
