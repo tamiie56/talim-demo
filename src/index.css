@@ -34,7 +34,7 @@
   --radius: 16px;
   --shadow: 0 10px 30px rgba(23, 24, 28, 0.08);
   --shadow-sm: 0 2px 10px rgba(23, 24, 28, 0.06);
-  --maxw: 1180px;
+  --maxw: 1680px; /* page width cap: the container grows with the screen up to this, side gaps shrink or grow with the device */
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -44,7 +44,7 @@ h1, h2, h3, h4 { font-family: var(--font-display); line-height: 1.15; margin: 0;
 p { margin: 0; }
 a { color: inherit; text-decoration: none; }
 :focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; border-radius: 6px; }
-.container { max-width: var(--maxw); margin: 0 auto; padding: 0 24px; }
+.container { max-width: var(--maxw); margin: 0 auto; padding: 0 clamp(16px, 4vw, 64px); }
 
 /* ---------- Buttons ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; padding: 10px 22px; border-radius: 12px; font: inherit; font-weight: 600; font-size: 15px; border: 1.5px solid transparent; cursor: pointer; transition: background .15s, box-shadow .15s, color .15s; }
