@@ -11,6 +11,7 @@ import { touchActive } from "../../lib/db.js";
 import "../../student.css";
 import "../../student-themes.css";
 import { themeFor } from "../../data/themes.js";
+import ThemeArt from "../../components/ThemeArt.jsx";
 import "../../auth.css";
 import { useI18n } from "../../i18n/index.jsx";
 
@@ -110,7 +111,8 @@ export default function StudentLayout() {
     <div className="sp" data-theme={theme.id} data-family={theme.family} data-pat={theme.pattern} style={theme.vars}>
       <TopBar user={user} />
       <div className="sp-body">
-        <PanelSidebar label={t("Student")} items={ITEMS.map((i) => (i.to === "/student/family" ? { ...i, badge: pending } : i.to === "/student/notices" ? { ...i, badge: unread } : i))} explore={EXPLORE} user={user} role={t("Student · {class}", { class: cn(user.classSlug) })} onLogout={out} />
+        <div className="sp-backdrop" aria-hidden="true"><ThemeArt id={theme.id} mode="backdrop" /></div>
+        <PanelSidebar label={t("Student")} items={ITEMS.map((i) => (i.to === "/student/family" ? { ...i, badge: pending } : i.to === "/student/notices" ? { ...i, badge: unread } : i))} explore={EXPLORE} user={user} role={t("Student · {class}", { class: cn(user.classSlug) })} onLogout={out} extra={<div className="sb__art"><ThemeArt id={theme.id} mode="mini" /></div>} />
         <div className="sp-main"><Outlet /></div>
       </div>
       <footer className="sp-foot">

@@ -4,7 +4,7 @@ import { useI18n } from "../i18n/index.jsx";
 
 // Left sidebar shared by the student and parent panels (the only place with panel navigation).
 // items: [{ to, label, icon, end?, badge? }]   explore: optional [{ to, label }]
-export default function PanelSidebar({ label, items, explore, user, role, onLogout }) {
+export default function PanelSidebar({ label, items, explore, user, role, onLogout, extra }) {
   const { t } = useI18n();
   return (
     <aside className="sb" aria-label={label}>
@@ -26,6 +26,8 @@ export default function PanelSidebar({ label, items, explore, user, role, onLogo
           </div>
         )}
       </nav>
+
+      {extra}
 
       <div className="sb__foot">
         <Link to="/" className="sb__i"><span className="sb__ic"><Icon name="home" size={19} /></span><span className="sb__tx">{t("Main site")}</span></Link>

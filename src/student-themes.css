@@ -18,11 +18,35 @@
 .sp[data-theme] .sp-hero { background: var(--sp-hero); }
 .sp[data-theme] .sp-hero__eyebrow { color: var(--sp-accent); }
 .sp[data-theme] .sp-hero::before { content: ""; position: absolute; inset: 0; background-image: var(--pat, none); background-size: var(--pat-size, 28px 28px); pointer-events: none; }
-.sp-hero__emoji, .sp-hero__level { display: none; }
-.sp-hero__emoji { position: absolute; z-index: 1; right: 6%; top: 50%; translate: 0 -50%; font-size: 112px; line-height: 1; user-select: none; }
-.sp-hero__level { padding: 4px 12px; border-radius: 8px; background: var(--sp-accent); color: #14121f; font-size: 13.5px; font-weight: 800; letter-spacing: .02em; }
+.sp-hero__level { display: none; padding: 4px 12px; border-radius: 8px; background: var(--sp-accent); color: #14121f; font-size: 13.5px; font-weight: 800; letter-spacing: .02em; }
 .sp[data-theme] .sp-bars__c i { background: var(--brand-100); }
 .sp[data-theme] .sp-bars__c i.is-hit { background: var(--brand); }
+
+/* ---- pictures: scenes drawn in components/ThemeArt.jsx ---- */
+.sp[data-theme] .sp-hero { min-height: 250px; }
+.sp[data-theme] .sp-hero__img { display: none; } /* the class photo is replaced by the themed scene */
+.sp-art { --aw: #fff; --a1: color-mix(in srgb, var(--brand) 50%, #fff); --a2: var(--sp-accent); display: block; overflow: visible; }
+.sp-art--icon, .sp-art--mini { --a1: var(--brand); --a2: var(--sp-accent); }
+.sp-art--backdrop { --aw: var(--brand); --a1: var(--brand); --a2: var(--brand); }
+.sp-hero__art { position: absolute; z-index: 1; right: 2.5%; top: 50%; translate: 0 -50%; height: calc(100% - 22px); max-height: 280px; aspect-ratio: 420 / 260; pointer-events: none; }
+.sp-hero__art .sp-art { width: 100%; height: 100%; }
+.sp-sec__ico { display: inline-grid; place-items: center; width: 40px; height: 40px; margin-right: 10px; border-radius: 12px; background: var(--brand-100); vertical-align: middle; }
+.sp-sec__ico .sp-art { width: 30px; height: 28px; }
+.sp[data-theme] .sp-sec h2 { display: flex; align-items: center; }
+.sb__art { display: grid; place-items: center; margin: 0 14px 10px; padding: 10px; border-radius: 20px; background: var(--brand-100); }
+.sb__art .sp-art { width: 100%; max-width: 150px; height: auto; }
+.sp-backdrop { position: fixed; right: 0; bottom: 0; z-index: 0; width: min(640px, 52vw); opacity: .055; pointer-events: none; }
+.sp-backdrop .sp-art { width: 100%; height: auto; }
+.sp[data-theme] .sp-main { position: relative; z-index: 1; }
+.sp[data-family="cartoon"] .sp-hero__art .sp-art { --art-line: var(--outline); --art-lw: 3px; animation: spFloat 4s ease-in-out infinite; }
+.sp[data-family="cartoon"] .sp-sec__ico .sp-art, .sp[data-family="cartoon"] .sb__art .sp-art { --art-line: var(--outline); --art-lw: 2.5px; }
+.sp[data-family="cartoon"] .sb__art { border: 3px solid var(--outline); border-radius: 26px; }
+.sp[data-family="arcade"] .sb__art { border: 2px solid var(--outline); border-radius: 12px; box-shadow: 3px 3px 0 var(--outline); }
+.sp[data-family="arcade"] .sp-sec__ico { border: 2px solid var(--outline); border-radius: 8px; }
+.sp[data-family="focus"] .sb__art, .sp[data-family="focus"] .sp-sec__ico { border-radius: 10px; }
+@keyframes spFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@media (max-width: 1100px) { .sp-hero__art { opacity: .45; } }
+@media (max-width: 900px) { .sb__art, .sp-backdrop { display: none; } }
 
 /* ---- banner patterns ---- */
 .sp[data-pat="grid"] { --pat: linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px); --pat-size: 26px 26px; }
@@ -47,8 +71,6 @@
 .sp[data-family="cartoon"] .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--outline); }
 .sp[data-family="cartoon"] .btn--primary { background: var(--brand); color: #fff; }
 .sp[data-family="cartoon"] .sp-hero { border: 3px solid var(--outline); border-radius: 36px; box-shadow: 0 6px 0 var(--outline); }
-.sp[data-family="cartoon"] .sp-hero__img { display: none; }
-.sp[data-family="cartoon"] .sp-hero__emoji { display: block; filter: drop-shadow(0 6px 0 rgba(0, 0, 0, .2)); animation: spBob 3.2s ease-in-out infinite; }
 .sp[data-family="cartoon"] .sp-hero__eyebrow { font-size: 19px; font-weight: 800; }
 .sp[data-family="cartoon"] .sp-hero h1 { font-size: clamp(32px, 3.8vw, 48px); }
 .sp[data-family="cartoon"] .sp-bar { height: 16px; border: 2.5px solid var(--outline); background: #fff; }
@@ -86,8 +108,6 @@
 .sp[data-family="arcade"] .btn { border: 2px solid var(--outline); border-radius: 10px; box-shadow: 3px 3px 0 var(--outline); font-weight: 700; }
 .sp[data-family="arcade"] .btn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--outline); }
 .sp[data-family="arcade"] .sp-hero { border: 2px solid var(--outline); border-radius: 14px; box-shadow: 5px 5px 0 var(--outline); }
-.sp[data-family="arcade"] .sp-hero__img { display: none; }
-.sp[data-family="arcade"] .sp-hero__emoji { display: block; padding: 14px; border: 2px solid var(--sp-accent); border-radius: 18px; background: rgba(255, 255, 255, .06); font-size: 76px; }
 .sp[data-family="arcade"] .sp-hero__level { display: inline-block; }
 .sp[data-family="arcade"] .sp-bar { height: 14px; border: 2px solid var(--outline); border-radius: 4px; background: #fff; }
 .sp[data-family="arcade"] .sp-bar i { border-radius: 0; background: repeating-linear-gradient(90deg, var(--brand) 0 9px, transparent 9px 12px); }
@@ -108,8 +128,6 @@
 .sp[data-family="teen"] .sp-course:hover { box-shadow: 0 20px 36px -16px color-mix(in srgb, var(--brand) 60%, transparent); }
 .sp[data-family="teen"] .btn { border-radius: 999px; }
 .sp[data-family="teen"] .sp-hero { border-radius: 30px; }
-.sp[data-family="teen"] .sp-hero__img { display: none; }
-.sp[data-family="teen"] .sp-hero__emoji { display: grid; place-items: center; width: 150px; height: 150px; border-radius: 50%; background: rgba(255, 255, 255, .1); font-size: 74px; }
 .sp[data-family="teen"] .sp-ico { border-radius: 50%; background: var(--brand-50); color: var(--brand-dark); }
 .sp[data-family="teen"] .sp-bar { height: 9px; background: var(--brand-100); }
 .sp[data-family="teen"] .sp-bar i { background: var(--brand); }
@@ -146,7 +164,6 @@
 
 /* ---- small screens ---- */
 @media (max-width: 700px) {
-  .sp-hero__emoji { right: 18px; top: 22px; translate: none; font-size: 52px; }
-  .sp[data-family="arcade"] .sp-hero__emoji { padding: 8px; font-size: 40px; }
-  .sp[data-family="teen"] .sp-hero__emoji { width: 76px; height: 76px; font-size: 38px; }
+  .sp[data-theme] .sp-hero { min-height: 0; }
+  .sp-hero__art { right: 4px; top: 10px; translate: none; height: 118px; opacity: .4; }
 }

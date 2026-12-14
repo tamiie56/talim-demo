@@ -11,6 +11,7 @@ import { themeFor, streamOf, hasStreams, STREAMS } from "../../data/themes.js";
 import { useStudentData } from "../../lib/studentData.js";
 import { useNotices, nt, nd } from "../../lib/notices.js";
 import { useStudentLinks } from "../../lib/links.js";
+import ThemeArt from "../../components/ThemeArt.jsx";
 import { useI18n } from "../../i18n/index.jsx";
 
 const greetingKey = () => {
@@ -34,7 +35,7 @@ function Welcome({ user, cat }) {
       <div className="sp-hero__img" aria-hidden="true">
         {photos.categories[cat.slug] && <Photo id={photos.categories[cat.slug]} w={1000} eager />}
       </div>
-      <span className="sp-hero__emoji" aria-hidden="true">{theme.emoji}</span>
+      <div className="sp-hero__art" aria-hidden="true"><ThemeArt id={theme.id} /></div>
       <div className="sp-hero__txt">
         <p className="sp-hero__eyebrow">{t(theme.hello || greetingKey())}</p>
         <h1>{t(user.name)}</h1>
@@ -124,7 +125,7 @@ function CourseTile({ course, progress, last }) {
   );
 }
 
-function Streak() {
+function Streak({ copy }) {
   const { t } = useI18n();
   const { week, streak } = useStudentData();
   const today = week.length - 1;
@@ -132,7 +133,7 @@ function Streak() {
     <section className="sp-card sp-streak">
       <div className="sp-streak__top">
         <span className="sp-ico tone-red"><Icon name="flame" size={22} /></span>
-        <div><h3>{t("{n}-day streak", { n: streak.days })}</h3><p>{t("Study {n}+ minutes a day to keep it going.", { n: streak.goalMin })}</p></div>
+        <div><h3>{t(copy.streak || "{n}-day streak", { n: streak.days })}</h3><p>{t("Study {n}+ minutes a day to keep it going.", { n: streak.goalMin })}</p></div>
       </div>
       <div className="sp-week">
         {week.map((d, i) => (
@@ -146,7 +147,7 @@ function Streak() {
   );
 }
 
-function Prep({ slug }) {
+function Prep({ slug, copy }) {
   const { t, num } = useI18n();
   const { prep } = useStudentData();
   const r = 52, c = 2 * Math.PI * r;
@@ -157,7 +158,7 @@ function Prep({ slug }) {
   ];
   return (
     <section className="sp-card sp-prep">
-      <h3>{t("Model test prep")}</h3>
+      <h3>{t(copy.prep || "Model test prep")}</h3>
       <div className="sp-prep__row">
         <div className="sp-ring">
           <svg viewBox="0 0 120 120" width="116" height="116" aria-hidden="true">
@@ -184,6 +185,7 @@ export default function Dashboard() {
   const notices = useNotices();
   const { requests } = useStudentLinks(user?.id);
   if (!user) return null;
+  const theme = themeFor(user);
   const cat = getCategory(user.classSlug) || categories[0];
   const mine = new Set(enrolled.map((e) => e.course.id));
   const picks = courses.filter((c) => c.category === cat.slug && !mine.has(c.id));
@@ -205,7 +207,7 @@ export default function Dashboard() {
       <div className="sp-grid">
         <div className="sp-col">
           <section>
-            <header className="sp-sec"><h2>{t("Continue learning")}</h2><Link to="/student/courses" className="sp-link">{t("See all")} <Icon name="right" size={14} /></Link></header>
+            <header className="sp-sec"><h2><span className="sp-sec__ico" aria-hidden="true"><ThemeArt id={theme.id} mode="icon" /></span>{t(theme.copy.continue || "Continue learning")}</h2><Link to="/student/courses" className="sp-link">{t("See all")} <Icon name="right" size={14} /></Link></header>
             <div className="sp-cards">
               {enrolled.map((e) => <CourseTile key={e.course.id} course={e.course} progress={e.progress} last={e.last} />)}
             </div>
@@ -215,7 +217,7 @@ export default function Dashboard() {
           </section>
 
           <section>
-            <header className="sp-sec"><h2>{t("Courses for {name}", { name: cn(cat.slug) })}</h2><Link to={`/courses?category=${cat.slug}`} className="sp-link">{t("See all")} <Icon name="right" size={14} /></Link></header>
+            <header className="sp-sec"><h2><span className="sp-sec__ico" aria-hidden="true"><ThemeArt id={theme.id} mode="icon" /></span>{t(theme.copy.forClass || "Courses for {name}", { name: cn(cat.slug) })}</h2><Link to={`/courses?category=${cat.slug}`} className="sp-link">{t("See all")} <Icon name="right" size={14} /></Link></header>
             <div className="sp-cards">
               {more.slice(0, 4).map((c) => <CourseTile key={c.id} course={c} />)}
             </div>
@@ -242,8 +244,8 @@ export default function Dashboard() {
               <Link to="/student/family" className="sp-link sp-link--strong">{t("Family")} <Icon name="right" size={14} /></Link>
             </section>
           )}
-          <Streak />
-          <Prep slug={cat.slug} />
+          <Streak copy={theme.copy} />
+          <Prep slug={cat.slug} copy={theme.copy} />
         </aside>
       </div>
     </div>
