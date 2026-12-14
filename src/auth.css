@@ -8,7 +8,7 @@
 .am__form label { display: grid; gap: 5px; font-size: 14px; font-weight: 600; }
 .am__form label small { font-weight: 400; color: var(--ink-soft); }
 .am__form input, .am__form select { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font: inherit; font-size: 15px; font-weight: 400; color: var(--ink); }
-.am__form input:focus, .am__form select:focus { outline: 0; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(126, 107, 195, .12); }
+.am__form input:focus, .am__form select:focus { outline: 0; border-color: var(--brand); box-shadow: 0 0 0 3px rgba(123, 104, 194, .12); }
 .am__pw { position: relative; }
 .am__pw input { padding-right: 68px; }
 .am__pw button { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); padding: 6px 10px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--ink-soft); cursor: pointer; }
@@ -51,7 +51,7 @@
 @media (max-width: 520px) { .am__roles { grid-template-columns: 1fr; } }
 
 /* student dashboard: parent request banner + Student ID card */
-.sp-alert { display: flex; align-items: center; gap: 14px; padding: 14px 18px; color: var(--ink); border-color: #f3d9a4; background: #fffaf0; transition: box-shadow .2s, transform .2s; }
+.sp-alert { display: flex; align-items: center; gap: 14px; padding: 14px 18px; color: var(--ink); border-color: #f3d9a4; background: var(--yellow-50); transition: box-shadow .2s, transform .2s; }
 .sp-alert:hover { box-shadow: 0 8px 22px rgba(0, 0, 0, .08); transform: translateY(-1px); }
 .sp-alert > span:nth-child(2) { display: grid; gap: 1px; flex: 1; min-width: 0; }
 .sp-alert small { color: var(--ink-soft); font-size: 13px; }
@@ -70,12 +70,12 @@
 .ta__tag { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 6px; padding: 3px 10px; border-radius: 99px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 600; letter-spacing: .02em; }
 .ta__box h1 { font-size: 28px; }
 .ta__box .lm__sub { margin-bottom: 16px; }
-.ta__soon { display: flex; gap: 12px; margin-bottom: 16px; padding: 12px 14px; border: 1px solid #f3d9a4; border-radius: 14px; background: #fffaf0; color: #8a5a00; transition: box-shadow .2s, border-color .2s; }
+.ta__soon { display: flex; gap: 12px; margin-bottom: 16px; padding: 12px 14px; border: 1px solid #f3d9a4; border-radius: 14px; background: var(--yellow-50); color: var(--yellow-dark); transition: box-shadow .2s, border-color .2s; }
 .ta__soon svg { flex: none; margin-top: 2px; }
 .ta__soon div { display: grid; gap: 2px; }
 .ta__soon strong { color: var(--ink); font-size: 14.5px; }
 .ta__soon small { color: var(--ink-soft); font-size: 13px; line-height: 1.45; }
-.ta__soon.is-hit { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(126, 107, 195, .14); }
+.ta__soon.is-hit { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(123, 104, 194, .14); }
 .ta__switch { margin-top: 14px; text-align: center; font-size: 14px; color: var(--ink-soft); }
 .ta__switch a { font-weight: 600; color: var(--brand); }
 .ta__switch a:hover { text-decoration: underline; }

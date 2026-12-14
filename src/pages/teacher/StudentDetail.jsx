@@ -126,23 +126,22 @@ export default function StudentDetail() {
               <h3>{t(c.title)}</h3>
               <Link to={`/teacher/courses/${c.id}`} className="sp-link">{t("Open course")} <Icon name="right" size={14} /></Link>
             </header>
-            <div className="tp-nums tp-nums--left">
-              <div><strong>{st.total ? `${num(st.pct)}%` : "–"}</strong><small>{t("Attendance")}</small></div>
-              <div><strong>{num(st.present)}</strong><small>{t("Present")}</small></div>
-              <div><strong>{num(st.late)}</strong><small>{t("Late")}</small></div>
-              <div><strong>{num(st.absent)}</strong><small>{t("Absent")}</small></div>
-            </div>
+            <p className="tp-sum">
+              <span><b>{st.total ? `${num(st.pct)}%` : "–"}</b> {t("Attendance")}</span>
+              <span className="is-present"><b>{num(st.present)}</b> {t("Present")}</span>
+              <span className="is-late"><b>{num(st.late)}</b> {t("Late")}</span>
+              <span className="is-absent"><b>{num(st.absent)}</b> {t("Absent")}</span>
+            </p>
+            {st.total > 0 && <div className="tp-meter" role="img" aria-label={`${t("Attendance")}: ${st.pct}%`}><i style={{ width: `${st.pct}%` }} /></div>}
 
-            <div className="tp-meter" role="img" aria-label={`${t("Attendance")}: ${st.total ? st.pct : 0}%`}><i style={{ width: `${st.pct}%` }} /></div>
-
-            <h4 className="tp-sub">{t("Classes")}</h4>
+            <h4 className="tp-sub">{t("Classes")} <span>{num(sessions.length)}</span></h4>
             {sessions.length === 0 ? <p className="pp-empty">{t("No class yet.")}</p> : (
               <ul className="tp-marks">
                 {sessions.map((x) => <ClassRow key={x.id} session={x} studentId={u.id} mark={allMarks.find((m) => m.sessionId === x.id)?.status} />)}
               </ul>
             )}
 
-            <h4 className="tp-sub">{t("Homework")}</h4>
+            <h4 className="tp-sub">{t("Homework")} <span>{num(hws.length)}</span></h4>
             {hws.length === 0 ? <p className="pp-empty">{t("No homework yet.")}</p> : (
               <ul className="tp-subs tp-hwlist">
                 {hws.map((h) => {

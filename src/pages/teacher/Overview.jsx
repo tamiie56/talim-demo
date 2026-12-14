@@ -27,8 +27,8 @@ export default function Overview() {
   const stats = [
     ["book", "blue", num(courses.length), t("Courses")],
     ["users", "violet", num(students.length), t("Students")],
-    ["receipt", "amber", num(enrollments.length), t("Enrollments")],
-    ["wallet", "green", `৳${num(revenue)}`, t("Total sales")],
+    ["receipt", "orange", num(enrollments.length), t("Enrollments")],
+    ["wallet", "teal", `৳${num(revenue)}`, t("Total sales")],
   ];
   const open = (n) => { markRead(n); setShown(n); };
 
