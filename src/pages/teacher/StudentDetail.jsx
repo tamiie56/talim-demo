@@ -137,8 +137,14 @@ export default function StudentDetail() {
             {st.total > 0 && <div className="tp-meter" role="img" aria-label={`${t("Attendance")}: ${st.pct}%`}><i style={{ width: `${st.pct}%` }} /></div>}
 
             <h4 className="tp-sub">{t("Classes")}</h4>
-            {sessions.length === 0 ? <p className="pp-empty">{t("No class yet.")}</p> : (
+            {sessions.length === 0 ? (
+              <div className="tp-nocls">
+                <p className="pp-empty">{t("Attendance is marked class by class. Add a class first, then you can mark it here.")}</p>
+                <Link to={`/teacher/courses/${c.id}?tab=classes`} className="btn btn--primary sp-btn-sm">{t("Add a class")}</Link>
+              </div>
+            ) : (
               <ul className="tp-marks">
+                <li className="tp-marks__hint">{t("Tap Present, Late or Absent for each class. Tap the same one again to clear it.")}</li>
                 {sessions.map((x) => <ClassRow key={x.id} session={x} studentId={u.id} mark={allMarks.find((m) => m.sessionId === x.id)?.status} />)}
               </ul>
             )}

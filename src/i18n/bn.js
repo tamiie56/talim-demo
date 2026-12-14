@@ -870,4 +870,7 @@ export const bn = {
   "{name} mentioned you in a comment on {title}.": "{name} “{title}” ঘোষণার মন্তব্যে আপনাকে মেনশন করেছেন।",
   "{name} replied to your comment on {title}.": "{name} “{title}” ঘোষণায় আপনার মন্তব্যের উত্তর দিয়েছেন।",
   "No attendance marked yet.": "এখনও কোনো উপস্থিতি নেওয়া হয়নি।",
+  "Attendance is marked class by class. Add a class first, then you can mark it here.": "উপস্থিতি ক্লাস ধরে ধরে নেওয়া হয়। আগে একটি ক্লাস যোগ করুন, তারপর এখানে উপস্থিতি দিতে পারবেন।",
+  "Tap Present, Late or Absent for each class. Tap the same one again to clear it.": "প্রতিটি ক্লাসের জন্য উপস্থিত, দেরি বা অনুপস্থিত চাপুন। একই বোতাম আবার চাপলে মার্ক মুছে যাবে।",
+  "Add a class": "ক্লাস যোগ করুন",
 };

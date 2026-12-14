@@ -284,16 +284,19 @@ a { color: inherit; text-decoration: none; }
 .art__range { position: absolute; left: 12px; bottom: 10px; padding: 2px 10px; border-radius: 999px; background: #fff; font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--brand-dark); box-shadow: var(--shadow-sm); }
 .course:hover .art__icon { animation-duration: 1.6s; }
 
-/* stats band: light, a heading on the left and the four figures in a 2 x 2 grid with a hairline above each */
-.stats { padding: 96px 0; color: var(--ink); background: #f3f3f5; }
-.stats__wrap { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.7fr); gap: 72px; align-items: start; }
-.stats__title { position: relative; padding-top: 22px; font-size: clamp(30px, 3.2vw, 44px); font-weight: 700; line-height: 1.12; letter-spacing: -0.03em; max-width: 9ch; }
-.stats__title::before { content: ""; position: absolute; left: 0; top: 0; width: 44px; height: 5px; background: var(--brand); }
-.stats__grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 44px 56px; }
-.stats__item { display: flex; flex-direction: column; gap: 10px; padding-top: 22px; border-top: 1px solid rgba(23, 24, 28, .18); }
-.stats__item strong { display: block; font-family: var(--font-display); font-size: clamp(40px, 5vw, 74px); font-weight: 700; line-height: 1.05; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
-.stats__item > span { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 500; color: var(--ink-soft); }
-.stats__item > span::before { content: ""; flex: none; width: 8px; height: 8px; background: var(--brand); }
+/* stats band: a dark strip, four big figures in the four logo colours, thin lines between them */
+.stats { padding: 88px 0 96px; color: #fff; background: #17181c; }
+.stats__wrap { display: grid; gap: 48px; }
+.stats__title { font-family: var(--font-body); font-size: 14px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #9c9fa8; }
+.stats__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.stats__item { display: flex; flex-direction: column; gap: 14px; padding: 4px 32px; border-left: 1px solid #2e2f36; }
+.stats__item:first-child { padding-left: 0; border-left: 0; }
+.stats__item strong { display: block; font-family: var(--font-display); font-size: clamp(40px, 4.8vw, 70px); font-weight: 700; line-height: 1.05; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--c, #fff); }
+.stats__item > span { font-size: 16px; font-weight: 500; color: #d4d6dc; }
+.stats__item:nth-child(1) { --c: var(--teal); }
+.stats__item:nth-child(2) { --c: var(--orange); }
+.stats__item:nth-child(3) { --c: var(--yellow); }
+.stats__item:nth-child(4) { --c: var(--blue); }
 
 /* buttons: shine on hover */
 .btn--primary { position: relative; overflow: hidden; }
@@ -303,9 +306,10 @@ a { color: inherit; text-decoration: none; }
 
 @media (max-width: 960px) {
   .stats { padding: 64px 0; }
-  .stats__wrap { grid-template-columns: 1fr; gap: 32px; }
-  .stats__title { max-width: none; }
-  .stats__grid { gap: 32px 28px; }
+  .stats__wrap { gap: 32px; }
+  .stats__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 0; }
+  .stats__item { padding: 0 24px; }
+  .stats__item:nth-child(odd) { padding-left: 0; border-left: 0; }
 }
 @media (max-width: 720px) {
 }
@@ -514,7 +518,7 @@ html[lang="bn"] .roll__w { padding: 0 .1em .3em 0; margin-bottom: -.3em; }
 html[lang="bn"] .sb__who strong, html[lang="bn"] .tp-files span > b, html[lang="bn"] .sp-prog li span { line-height: 1.7; }
 html[lang="bn"] .sp-course h3, html[lang="bn"] .sp-notice p { line-height: 1.65; }
 html[lang="bn"] .stats__item strong { letter-spacing: 0; line-height: 1.25; }
-html[lang="bn"] .stats__title { letter-spacing: 0; line-height: 1.4; max-width: none; }
+html[lang="bn"] .stats__title { letter-spacing: 0; line-height: 1.4; text-transform: none; }
 html[lang="bn"] .rcard__cap strong { letter-spacing: 0; line-height: 1.35; }
 
 /* ---------- Dropdown arrows: drawn by us so they never touch the border ---------- */

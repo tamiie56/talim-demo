@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import Icon from "../../components/Icon.jsx";
 import Modal from "../parent/Modal.jsx";
 import { Avatar } from "../parent/shared.jsx";
@@ -516,7 +516,8 @@ export default function CourseSpace() {
   const { id } = useParams();
   const { t, num, price, cn } = useI18n();
   const { courses, students: all, loaded } = useTeacher();
-  const [tab, setTab] = useState("classes");
+  const [params] = useSearchParams();
+  const [tab, setTab] = useState(TABS.some(([k]) => k === params.get("tab")) ? params.get("tab") : "classes"); // /teacher/courses/ID?tab=classes opens that tab
   const course = courses.find((c) => c.id === id);
   if (!course) return loaded ? <Navigate to="/teacher/courses" replace /> : null;
   const students = all.filter((s) => s.courses.some((c) => c.id === course.id));

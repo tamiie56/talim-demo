@@ -231,3 +231,8 @@
   .tp .sp-main > *, .tp-hero__eyebrow i { animation: none; }
   .tp .sp-card, .tp .tp-course, .tp .pp-row--link, .tp .pp-notice--btn, .tp-stat, .tp-meter i { transition: none; }
 }
+
+/* a course with no class yet: say why there is nothing to mark, and where to add one */
+.tp-nocls { display: grid; justify-items: start; gap: 10px; }
+.tp-nocls p { margin: 0; }
+.tp .tp-marks .tp-marks__hint { display: block; padding: 0 0 10px; font-size: 13px; color: var(--ink-soft); }
