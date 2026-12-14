@@ -869,4 +869,5 @@ export const bn = {
   "{name} mentioned you in {title}.": "{name} “{title}” ঘোষণায় আপনাকে মেনশন করেছেন।",
   "{name} mentioned you in a comment on {title}.": "{name} “{title}” ঘোষণার মন্তব্যে আপনাকে মেনশন করেছেন।",
   "{name} replied to your comment on {title}.": "{name} “{title}” ঘোষণায় আপনার মন্তব্যের উত্তর দিয়েছেন।",
+  "No attendance marked yet.": "এখনও কোনো উপস্থিতি নেওয়া হয়নি।",
 };

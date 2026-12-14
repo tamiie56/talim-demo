@@ -126,22 +126,24 @@ export default function StudentDetail() {
               <h3>{t(c.title)}</h3>
               <Link to={`/teacher/courses/${c.id}`} className="sp-link">{t("Open course")} <Icon name="right" size={14} /></Link>
             </header>
-            <p className="tp-sum">
-              <span><b>{st.total ? `${num(st.pct)}%` : "–"}</b> {t("Attendance")}</span>
-              <span className="is-present"><b>{num(st.present)}</b> {t("Present")}</span>
-              <span className="is-late"><b>{num(st.late)}</b> {t("Late")}</span>
-              <span className="is-absent"><b>{num(st.absent)}</b> {t("Absent")}</span>
-            </p>
+            {st.total === 0 ? <p className="tp-sum">{t("No attendance marked yet.")}</p> : (
+              <p className="tp-sum">
+                <span>{t("Attendance")} <b>{num(st.pct)}%</b></span>
+                <span>{t("Present")} <b className="is-present">{num(st.present)}</b></span>
+                <span>{t("Late")} <b className="is-late">{num(st.late)}</b></span>
+                <span>{t("Absent")} <b className="is-absent">{num(st.absent)}</b></span>
+              </p>
+            )}
             {st.total > 0 && <div className="tp-meter" role="img" aria-label={`${t("Attendance")}: ${st.pct}%`}><i style={{ width: `${st.pct}%` }} /></div>}
 
-            <h4 className="tp-sub">{t("Classes")} <span>{num(sessions.length)}</span></h4>
+            <h4 className="tp-sub">{t("Classes")}</h4>
             {sessions.length === 0 ? <p className="pp-empty">{t("No class yet.")}</p> : (
               <ul className="tp-marks">
                 {sessions.map((x) => <ClassRow key={x.id} session={x} studentId={u.id} mark={allMarks.find((m) => m.sessionId === x.id)?.status} />)}
               </ul>
             )}
 
-            <h4 className="tp-sub">{t("Homework")} <span>{num(hws.length)}</span></h4>
+            <h4 className="tp-sub">{t("Homework")}</h4>
             {hws.length === 0 ? <p className="pp-empty">{t("No homework yet.")}</p> : (
               <ul className="tp-subs tp-hwlist">
                 {hws.map((h) => {
