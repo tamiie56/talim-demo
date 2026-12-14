@@ -33,6 +33,8 @@ const P = {
   trash: <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />,
   link: <><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></>,
   file: <><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /></>,
+  pin: <><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></>,
+  medal: <><circle cx="12" cy="9" r="5.5" /><path d="M8.6 13.8L7 21.5l5-2.7 5 2.7-1.6-7.7" /></>,
   construction: <><path d="M3 20h18M5 20V9l7-5 7 5v11" /><path d="M10 20v-6h4v6" /></>,
 };
 

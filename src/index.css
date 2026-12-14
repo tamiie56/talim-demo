@@ -284,19 +284,61 @@ a { color: inherit; text-decoration: none; }
 .art__range { position: absolute; left: 12px; bottom: 10px; padding: 2px 10px; border-radius: 999px; background: #fff; font-family: var(--font-body); font-size: 12px; font-weight: 600; color: var(--brand-dark); box-shadow: var(--shadow-sm); }
 .course:hover .art__icon { animation-duration: 1.6s; }
 
-/* stats band: a dark strip, four big figures in the four logo colours, thin lines between them */
+/* stats band: dark section, bento grid. Big milestone left, three small figures, then the month's top students and tutors */
 .stats { padding: 88px 0 96px; color: #fff; background: #17181c; }
-.stats__wrap { display: grid; gap: 48px; }
+.stats__wrap { display: grid; gap: 40px; }
 .stats__title { font-family: var(--font-body); font-size: 14px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #9c9fa8; }
-.stats__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.stats__item { display: flex; flex-direction: column; gap: 14px; padding: 4px 32px; border-left: 1px solid #2e2f36; }
-.stats__item:first-child { padding-left: 0; border-left: 0; }
-.stats__item strong { display: block; font-family: var(--font-display); font-size: clamp(40px, 4.8vw, 70px); font-weight: 700; line-height: 1.05; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--c, #fff); }
-.stats__item > span { font-size: 16px; font-weight: 500; color: #d4d6dc; }
-.stats__item:nth-child(1) { --c: var(--teal); }
-.stats__item:nth-child(2) { --c: var(--orange); }
-.stats__item:nth-child(3) { --c: var(--yellow); }
-.stats__item:nth-child(4) { --c: var(--blue); }
+.stats__grid { display: grid; grid-template-columns: 1.45fr repeat(3, minmax(0, 1fr)); gap: 16px; }
+.stats__card { min-width: 0; padding: 28px; border: 1px solid #2c2e38; border-radius: 22px; background: #1e2028; }
+
+.stats__big { display: block; font-family: var(--font-display); font-weight: 700; line-height: 1.05; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--c, #fff); }
+
+/* hero card */
+.stats__hero { grid-row: 1 / 3; display: flex; flex-direction: column; align-items: flex-start; }
+.stats__chip { padding: 6px 14px; border: 1px solid #3a3d49; border-radius: 10px; background: #272a34; font-size: 13px; font-weight: 600; letter-spacing: .04em; color: #b9bcc6; }
+.stats__hero .stats__big { margin-top: 52px; font-size: clamp(40px, 4.6vw, 64px); --c: var(--teal); }
+.stats__herolabel { margin-top: 14px; font-family: var(--font-display); font-size: clamp(22px, 2vw, 28px); font-weight: 600; color: #fff; }
+.stats__sub { margin-top: 18px; font-size: 16px; color: #9c9fa8; }
+.stats__stack { display: flex; align-items: center; margin-top: auto; padding-top: 28px; }
+.stats__stack .stats__avatar { width: 38px; height: 38px; margin-right: -9px; border: 2px solid #1e2028; }
+.stats__more { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 46px; height: 46px; margin-left: 4px; border-radius: 50%; background: #2b2e39; line-height: 1.1; }
+.stats__more b { font-size: 12px; font-weight: 700; color: #fff; }
+.stats__more i { font-style: normal; font-size: 9px; color: #9c9fa8; }
+
+/* small figure tiles */
+.stats__tile { display: flex; flex-direction: column; gap: 10px; }
+.stats__tile .stats__icon { margin-bottom: 14px; color: var(--c); }
+.stats__tile .stats__big { font-size: clamp(34px, 3.6vw, 50px); color: var(--c); }
+.stats__label { font-size: 16px; font-weight: 500; color: #aeb1bb; }
+.stats__stars { display: flex; gap: 3px; color: var(--yellow); }
+.stats__stars svg { fill: currentColor; }
+.stats__tile--orange { --c: var(--orange); }
+.stats__tile--yellow { --c: var(--yellow); }
+.stats__tile--blue { --c: var(--blue); }
+
+/* leaderboards */
+.stats__boards { grid-column: 2 / 5; display: grid; grid-template-columns: 1.15fr 1fr; padding: 26px 0; }
+.stats__board { min-width: 0; padding: 0 26px; }
+.stats__board + .stats__board { border-left: 1px solid #2c2e38; }
+.stats__boardtitle { margin-bottom: 22px; font-family: var(--font-body); font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #9c9fa8; }
+.stats__people { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.stats__people--5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.stats__people--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.stats__people li { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; text-align: center; }
+.stats__people .stats__avatar { width: 52px; height: 52px; margin-bottom: 8px; }
+.stats__people b { font-size: 13px; font-weight: 600; line-height: 1.3; color: #fff; }
+.stats__people small { display: block; font-size: 11.5px; line-height: 1.35; color: #8d909b; }
+.stats__rate { margin-left: 2px; vertical-align: -1px; fill: var(--yellow); color: var(--yellow); }
+
+/* round avatars: photo if given, otherwise the initial on a logo colour */
+.stats__avatar { display: inline-flex; align-items: center; justify-content: center; flex: none; overflow: hidden; border-radius: 50%; color: #17181c; }
+.stats__avatar .photo { width: 100%; height: 100%; }
+.stats__initial { font-family: var(--font-display); font-size: 20px; font-weight: 700; line-height: 1; }
+.stats__avatar--teal { background: var(--teal); }
+.stats__avatar--orange { background: var(--orange); }
+.stats__avatar--yellow { background: var(--yellow); }
+.stats__avatar--blue { background: var(--blue); }
+.stats__avatar--brand { background: #a597e0; }
 
 /* buttons: shine on hover */
 .btn--primary { position: relative; overflow: hidden; }
@@ -306,12 +348,22 @@ a { color: inherit; text-decoration: none; }
 
 @media (max-width: 960px) {
   .stats { padding: 64px 0; }
-  .stats__wrap { gap: 32px; }
-  .stats__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px 0; }
-  .stats__item { padding: 0 24px; }
-  .stats__item:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .stats__wrap { gap: 28px; }
+  .stats__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stats__hero { grid-row: auto; grid-column: 1 / -1; }
+  .stats__hero .stats__big { margin-top: 36px; }
+  .stats__stack { margin-top: 28px; }
+  .stats__boards { grid-column: 1 / -1; }
 }
+
 @media (max-width: 720px) {
+  .stats__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stats__card { padding: 22px; }
+  .stats__tile--blue { grid-column: 1 / -1; }
+  .stats__boards { grid-template-columns: 1fr; padding: 22px 0; }
+  .stats__board { padding: 0 20px; }
+  .stats__board + .stats__board { margin-top: 24px; padding-top: 24px; border-left: 0; border-top: 1px solid #2c2e38; }
+  .stats__people--5, .stats__people--4 { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 18px 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; }
@@ -517,7 +569,8 @@ html[lang="bn"] .roll__w { padding: 0 .1em .3em 0; margin-bottom: -.3em; }
 /* single-line (ellipsis) and clamped text hides what sticks out of its box, so Bangla needs a taller line there */
 html[lang="bn"] .sb__who strong, html[lang="bn"] .tp-files span > b, html[lang="bn"] .sp-prog li span { line-height: 1.7; }
 html[lang="bn"] .sp-course h3, html[lang="bn"] .sp-notice p { line-height: 1.65; }
-html[lang="bn"] .stats__item strong { letter-spacing: 0; line-height: 1.25; }
+html[lang="bn"] .stats__big { letter-spacing: 0; line-height: 1.25; }
+html[lang="bn"] .stats__people b, html[lang="bn"] .stats__people small, html[lang="bn"] .stats__boardtitle { letter-spacing: 0; line-height: 1.55; text-transform: none; }
 html[lang="bn"] .stats__title { letter-spacing: 0; line-height: 1.4; text-transform: none; }
 html[lang="bn"] .rcard__cap strong { letter-spacing: 0; line-height: 1.35; }
 
