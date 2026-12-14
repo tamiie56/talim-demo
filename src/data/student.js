@@ -1,7 +1,7 @@
 import { courses } from "./courses.js";
 
 // Demo data for the student panel. Replace with real API data once the backend exists.
-export const demoStudent = { name: "Tamim Reganto", classSlug: "hsc", school: "" };
+export const demoStudent = { name: "Tamim Reganto", classSlug: "hsc", stream: "science", school: "" };
 
 const byTitle = (t) => courses.find((c) => c.title === t);
 

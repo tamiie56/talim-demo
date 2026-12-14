@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { loginAsStudent, loginAsParent, homeFor } from "../lib/session.js";
 import { signUp, logIn } from "../lib/auth.js";
+import { STREAMS, hasStreams } from "../data/themes.js";
 import { categories } from "../data/categories.js";
 import Icon from "./Icon.jsx";
 import "../student.css";
@@ -10,7 +11,7 @@ import "../auth.css";
 import { useI18n } from "../i18n/index.jsx";
 
 // Login and sign-up for students and parents (accounts are stored by lib/auth.js).
-const blank = { name: "", ident: "", password: "", classSlug: "ssc", school: "" };
+const blank = { name: "", ident: "", password: "", classSlug: "ssc", stream: "science", school: "" };
 
 export default function LoginModal({ open, onClose }) {
   const navigate = useNavigate();
@@ -104,6 +105,13 @@ export default function LoginModal({ open, onClose }) {
                   {categories.map((c) => <option key={c.slug} value={c.slug}>{cn(c.slug)} ({cr(c.slug)})</option>)}
                 </select>
               </label>
+              {hasStreams(f.classSlug) && (
+                <label>{t("Your group")}
+                  <select value={f.stream} onChange={set("stream")}>
+                    {STREAMS.map((x) => <option key={x.id} value={x.id}>{t(x.label)}</option>)}
+                  </select>
+                </label>
+              )}
               <label>{t("School or college")} <small>{t("(optional)")}</small><input value={f.school} onChange={set("school")} placeholder={t("School or college")} /></label>
             </>
           )}

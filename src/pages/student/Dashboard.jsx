@@ -6,7 +6,8 @@ import CategoryArt from "../../components/CategoryArt.jsx";
 import { categories, getCategory } from "../../data/categories.js";
 import { useCourses } from "../../lib/catalog.js";
 import { photos } from "../../data/photos.js";
-import { useSession, updateSession } from "../../lib/session.js";
+import { useSession, updateSession, setStream } from "../../lib/session.js";
+import { themeFor, streamOf, hasStreams, STREAMS } from "../../data/themes.js";
 import { useStudentData } from "../../lib/studentData.js";
 import { useNotices, nt, nd } from "../../lib/notices.js";
 import { useStudentLinks } from "../../lib/links.js";
@@ -22,17 +23,22 @@ function Welcome({ user, cat }) {
   const [editing, setEditing] = useState(false);
   const [school, setSchool] = useState(user.school || "");
   const save = (e) => { e.preventDefault(); updateSession({ school: school.trim() }); setEditing(false); };
-  const { enrolled } = useStudentData();
+  const { enrolled, prep, lessonsThisWeek } = useStudentData();
   const resume = enrolled[0];
+  const theme = themeFor(user);
+  const stream = streamOf(user);
+  const level = 1 + Math.floor((lessonsThisWeek + prep.chapters[0]) / 3); // shown in the Class 6-8 (game) theme
 
   return (
     <section className="sp-hero">
       <div className="sp-hero__img" aria-hidden="true">
         {photos.categories[cat.slug] && <Photo id={photos.categories[cat.slug]} w={1000} eager />}
       </div>
+      <span className="sp-hero__emoji" aria-hidden="true">{theme.emoji}</span>
       <div className="sp-hero__txt">
-        <p className="sp-hero__eyebrow">{t(greetingKey())}</p>
+        <p className="sp-hero__eyebrow">{t(theme.hello || greetingKey())}</p>
         <h1>{t(user.name)}</h1>
+        <span className="sp-hero__level">{t("Level {n}", { n: level })}</span>
         <div className="sp-hero__meta">
           <label className="sp-class">
             <span className="sr-only">{t("Your class")}</span>
@@ -40,6 +46,15 @@ function Welcome({ user, cat }) {
               {categories.map((c) => <option key={c.slug} value={c.slug}>{cn(c.slug)} ({cr(c.slug)})</option>)}
             </select>
           </label>
+          {hasStreams(user.classSlug) && (
+            <label className="sp-class">
+              <span className="sr-only">{t("Your group")}</span>
+              <select value={stream} onChange={(e) => setStream(user, e.target.value)}>
+                {!stream && <option value="" disabled>{t("Choose group")}</option>}
+                {STREAMS.map((x) => <option key={x.id} value={x.id}>{t(x.label)}</option>)}
+              </select>
+            </label>
+          )}
           {editing ? (
             <form className="sp-schoolform" onSubmit={save}>
               <input autoFocus value={school} onChange={(e) => setSchool(e.target.value)} placeholder={t("Your school or college")} aria-label={t("School or college")} />
@@ -146,7 +161,7 @@ function Prep({ slug }) {
       <div className="sp-prep__row">
         <div className="sp-ring">
           <svg viewBox="0 0 120 120" width="116" height="116" aria-hidden="true">
-            <circle cx="60" cy="60" r={r} fill="none" stroke="#e3ddf4" strokeWidth="11" />
+            <circle cx="60" cy="60" r={r} fill="none" stroke="var(--brand-100)" strokeWidth="11" />
             <circle cx="60" cy="60" r={r} fill="none" stroke="var(--brand)" strokeWidth="11" strokeLinecap="round"
               strokeDasharray={c} strokeDashoffset={c * (1 - prep.progress / 100)} transform="rotate(-90 60 60)" />
           </svg>

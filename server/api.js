@@ -12,6 +12,7 @@ const COOKIE = "talim_sid";
 const SESSION_DAYS = 30;
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I
 const CLASS_SLUGS = new Set(categories.map((c) => c.slug));
+const STREAMS = new Set(["science", "commerce", "arts"]); // Class 9-10 / 11-12 group, kept inside users.prefs (no new column)
 const UNIQUE_VIOLATION = "23505";
 
 class HttpError extends Error {
@@ -335,7 +336,7 @@ export function createApi({ query }) {
     if ((await query("SELECT 1 FROM users WHERE ident = $1", [id.value])).length) fail(409, taken);
     const hash = await hashPw(password);
     const userId = newId("u");
-    let classSlug = null, school = "", code = null, subject = "";
+    let classSlug = null, school = "", code = null, subject = "", prefs = null;
     if (role === "teacher") {
       subject = cleanName(body.subject);
       if (subject.length < 2 || subject.length > 60) fail(400, "Enter the subject you teach.");
@@ -343,15 +344,16 @@ export function createApi({ query }) {
     if (role === "student") {
       classSlug = CLASS_SLUGS.has(body.classSlug) ? body.classSlug : "ssc";
       school = cleanName(body.school).slice(0, 80);
+      if ((classSlug === "ssc" || classSlug === "hsc") && STREAMS.has(body.stream)) prefs = JSON.stringify({ stream: body.stream });
       do { code = `TL-${Array.from({ length: 6 }, () => CODE_CHARS[crypto.randomInt(CODE_CHARS.length)]).join("")}`; }
       while ((await query("SELECT 1 FROM users WHERE code = $1", [code])).length);
     }
     let row;
     try {
       [row] = await query(
-        `INSERT INTO users (id, role, name, ident, ident_type, hash, phone, class_slug, school, code, subject)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) RETURNING *`,
-        [userId, role, name, id.value, id.type, hash, id.type === "phone" ? id.value : "", classSlug, school, code, subject],
+        `INSERT INTO users (id, role, name, ident, ident_type, hash, phone, class_slug, school, code, subject, prefs)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb) RETURNING *`,
+        [userId, role, name, id.value, id.type, hash, id.type === "phone" ? id.value : "", classSlug, school, code, subject, prefs],
       );
     } catch (e) {
       if (e.code === UNIQUE_VIOLATION) fail(409, taken); // taken while hashing
@@ -415,7 +417,7 @@ export function createApi({ query }) {
     if (body.prefs !== undefined) {
       const p = body.prefs;
       const ok = p && typeof p === "object" && !Array.isArray(p) && Object.keys(p).length <= 20
-        && Object.entries(p).every(([k, v]) => k.length <= 40 && typeof v === "boolean");
+        && Object.entries(p).every(([k, v]) => k.length <= 40 && (typeof v === "boolean" || (k === "stream" && STREAMS.has(v))));
       if (ok) set.prefs = JSON.stringify(p);
     }
     const cols = Object.keys(set);

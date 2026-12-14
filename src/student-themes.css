@@ -1,0 +1,152 @@
+/* =====================  Student panel themes  =====================
+   Colours and fonts come from src/data/themes.js (set on .sp as --brand, --sp-hero, --sp-accent, --font-display).
+   data-family decides the shape of the panel, data-pat the pattern on the welcome banner.
+   Only the student panel has data-theme, so the parent and teacher panels are not touched. */
+
+/* ---- everything else is worked out from --brand ---- */
+.sp[data-theme] {
+  --brand-dark: color-mix(in srgb, var(--brand) 78%, #000);
+  --brand-50: color-mix(in srgb, var(--brand) 9%, #fff);
+  --brand-100: color-mix(in srgb, var(--brand) 24%, #fff);
+  --surface: color-mix(in srgb, var(--brand) 7%, #fff);
+  --line: color-mix(in srgb, var(--brand) 14%, #e6e7ec);
+  --outline: color-mix(in srgb, var(--brand) 40%, #0f1120);
+  background: color-mix(in srgb, var(--brand) 5%, #f8f8fa);
+}
+
+/* ---- welcome banner (all themes) ---- */
+.sp[data-theme] .sp-hero { background: var(--sp-hero); }
+.sp[data-theme] .sp-hero__eyebrow { color: var(--sp-accent); }
+.sp[data-theme] .sp-hero::before { content: ""; position: absolute; inset: 0; background-image: var(--pat, none); background-size: var(--pat-size, 28px 28px); pointer-events: none; }
+.sp-hero__emoji, .sp-hero__level { display: none; }
+.sp-hero__emoji { position: absolute; z-index: 1; right: 6%; top: 50%; translate: 0 -50%; font-size: 112px; line-height: 1; user-select: none; }
+.sp-hero__level { padding: 4px 12px; border-radius: 8px; background: var(--sp-accent); color: #14121f; font-size: 13.5px; font-weight: 800; letter-spacing: .02em; }
+.sp[data-theme] .sp-bars__c i { background: var(--brand-100); }
+.sp[data-theme] .sp-bars__c i.is-hit { background: var(--brand); }
+
+/* ---- banner patterns ---- */
+.sp[data-pat="grid"] { --pat: linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px); --pat-size: 26px 26px; }
+.sp[data-pat="dots"] { --pat: radial-gradient(rgba(255,255,255,.16) 1.5px, transparent 1.6px); --pat-size: 20px 20px; }
+.sp[data-pat="lines"] { --pat: repeating-linear-gradient(135deg, rgba(255,255,255,.055) 0 1px, transparent 1px 15px); --pat-size: auto; }
+.sp[data-pat="star"] { --pat-size: 56px 56px; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M28 6l6 10 11-4-4 11 10 6-10 6 4 11-11-4-6 10-6-10-11 4 4-11-10-6 10-6-4-11 11 4z' fill='none' stroke='white' stroke-opacity='.13' stroke-width='1.4'/%3E%3C/svg%3E"); }
+.sp[data-pat="cross"] { --pat-size: 44px 44px; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath d='M22 14v16M14 22h16' stroke='white' stroke-opacity='.13' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.sp[data-pat="bars"] { --pat-size: 96px 64px; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='64'%3E%3Cg fill='white' fill-opacity='.07'%3E%3Crect x='6' y='40' width='12' height='24' rx='2'/%3E%3Crect x='26' y='30' width='12' height='34' rx='2'/%3E%3Crect x='46' y='34' width='12' height='30' rx='2'/%3E%3Crect x='66' y='16' width='12' height='48' rx='2'/%3E%3C/g%3E%3C/svg%3E"); }
+.sp[data-pat="wave"] { --pat-size: 80px 26px; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='26'%3E%3Cpath d='M0 13q10-10 20 0t20 0 20 0 20 0' fill='none' stroke='white' stroke-opacity='.13' stroke-width='1.6'/%3E%3C/svg%3E"); }
+.sp[data-pat="code"] { --pat-size: 78px 46px; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='78' height='46'%3E%3Ctext x='6' y='30' font-family='monospace' font-size='18' fill='white' fill-opacity='.1'%3E%26lt;/%26gt;%3C/text%3E%3C/svg%3E"); }
+.sp[data-pat="sparkle"] { --pat-size: 70px 70px; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='70'%3E%3Ccircle cx='12' cy='14' r='3.5' fill='white' fill-opacity='.35'/%3E%3Cpath d='M46 40v14M39 47h14' stroke='white' stroke-opacity='.35' stroke-width='3.5' stroke-linecap='round'/%3E%3Ccircle cx='52' cy='12' r='2' fill='white' fill-opacity='.3'/%3E%3C/svg%3E"); }
+.sp[data-pat="pixel"] { --pat-size: 54px 54px; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='54' height='54'%3E%3Cg fill='white' fill-opacity='.14'%3E%3Crect x='6' y='8' width='5' height='5'/%3E%3Crect x='34' y='26' width='5' height='5'/%3E%3Crect x='18' y='44' width='5' height='5'/%3E%3C/g%3E%3C/svg%3E"); }
+
+/* =====================  CLASS 1-5  ·  cartoon: soft, bouncy stickers  ===================== */
+.sp[data-family="cartoon"] { font-family: var(--font-display); }
+.sp[data-family="cartoon"] :is(h1, h2, h3, h4) { font-weight: 800; letter-spacing: 0; }
+.sp[data-family="cartoon"] :is(.sp-card, .sp-course) { border: 3px solid var(--outline); border-radius: 28px; box-shadow: 0 5px 0 var(--outline); }
+.sp[data-family="cartoon"] .sp-course:hover { transform: translateY(-4px) rotate(-.6deg); box-shadow: 0 9px 0 var(--outline); }
+.sp[data-family="cartoon"] .sp-course__thumb { border-bottom: 3px solid var(--outline); }
+.sp[data-family="cartoon"] .sp-top { border-bottom: 3px solid var(--outline); }
+.sp[data-family="cartoon"] .btn { border: 3px solid var(--outline); border-radius: 999px; box-shadow: 0 4px 0 var(--outline); font-weight: 800; }
+.sp[data-family="cartoon"] .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--outline); }
+.sp[data-family="cartoon"] .btn--primary { background: var(--brand); color: #fff; }
+.sp[data-family="cartoon"] .sp-hero { border: 3px solid var(--outline); border-radius: 36px; box-shadow: 0 6px 0 var(--outline); }
+.sp[data-family="cartoon"] .sp-hero__img { display: none; }
+.sp[data-family="cartoon"] .sp-hero__emoji { display: block; filter: drop-shadow(0 6px 0 rgba(0, 0, 0, .2)); animation: spBob 3.2s ease-in-out infinite; }
+.sp[data-family="cartoon"] .sp-hero__eyebrow { font-size: 19px; font-weight: 800; }
+.sp[data-family="cartoon"] .sp-hero h1 { font-size: clamp(32px, 3.8vw, 48px); }
+.sp[data-family="cartoon"] .sp-bar { height: 16px; border: 2.5px solid var(--outline); background: #fff; }
+.sp[data-family="cartoon"] .sp-bar i { background: repeating-linear-gradient(-45deg, var(--sp-accent) 0 10px, color-mix(in srgb, var(--sp-accent) 70%, #fff) 10px 20px); }
+.sp[data-family="cartoon"] .sp-ico { border: 2.5px solid var(--outline); border-radius: 50%; color: var(--outline); }
+.sp[data-family="cartoon"] .sp-ico.tone-blue { background: #cfe8ff; }
+.sp[data-family="cartoon"] .sp-ico.tone-violet { background: #e3d9ff; }
+.sp[data-family="cartoon"] .sp-ico.tone-green, .sp[data-family="cartoon"] .sp-ico.tone-teal { background: #c7f5dd; }
+.sp[data-family="cartoon"] .sp-ico.tone-amber, .sp[data-family="cartoon"] .sp-ico.tone-yellow { background: #fff0a8; }
+.sp[data-family="cartoon"] .sp-ico.tone-red, .sp[data-family="cartoon"] .sp-ico.tone-orange { background: #ffd6d6; }
+.sp[data-family="cartoon"] .sp-week__d i { border: 2.5px solid var(--outline); }
+.sp[data-family="cartoon"] .sp-week__d.is-done i { background: var(--sp-accent); color: var(--outline); }
+.sp[data-family="cartoon"] .sp-badge, .sp[data-family="cartoon"] .sb__badge { border: 2px solid var(--outline); }
+@keyframes spBob { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-12px) rotate(5deg); } }
+@media (min-width: 901px) {
+  .sp[data-family="cartoon"] .sb { border-right: 3px solid var(--outline); }
+  .sp[data-family="cartoon"] .sb__i { border-radius: 18px; font-weight: 700; }
+  .sp[data-family="cartoon"] .sb__i .sb__ic { border-radius: 14px; color: var(--outline); }
+  .sp[data-family="cartoon"] .sb__nav > a:nth-of-type(6n+1) .sb__ic { background: #ffd6e7; }
+  .sp[data-family="cartoon"] .sb__nav > a:nth-of-type(6n+2) .sb__ic { background: #fff0a8; }
+  .sp[data-family="cartoon"] .sb__nav > a:nth-of-type(6n+3) .sb__ic { background: #c7f5dd; }
+  .sp[data-family="cartoon"] .sb__nav > a:nth-of-type(6n+4) .sb__ic { background: #cfe8ff; }
+  .sp[data-family="cartoon"] .sb__nav > a:nth-of-type(6n+5) .sb__ic { background: #ffe0c2; }
+  .sp[data-family="cartoon"] .sb__nav > a:nth-of-type(6n) .sb__ic { background: #e3d9ff; }
+  .sp[data-family="cartoon"] .sb__i.active { background: var(--brand); color: #fff; box-shadow: 0 4px 0 var(--outline); border: 3px solid var(--outline); padding: 5px 9px; }
+  .sp[data-family="cartoon"] .sb__i.active::before { display: none; }
+}
+
+/* =====================  CLASS 6-8  ·  arcade: game cards, levels, XP  ===================== */
+.sp[data-family="arcade"] :is(h1, h2, h3, h4) { font-weight: 800; letter-spacing: -.01em; }
+.sp[data-family="arcade"] :is(.sp-card, .sp-course) { border: 2px solid var(--outline); border-radius: 12px; box-shadow: 4px 4px 0 var(--outline); }
+.sp[data-family="arcade"] .sp-course:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--outline); }
+.sp[data-family="arcade"] .sp-course__thumb { border-bottom: 2px solid var(--outline); }
+.sp[data-family="arcade"] .sp-top { border-bottom: 2px solid var(--outline); }
+.sp[data-family="arcade"] .btn { border: 2px solid var(--outline); border-radius: 10px; box-shadow: 3px 3px 0 var(--outline); font-weight: 700; }
+.sp[data-family="arcade"] .btn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--outline); }
+.sp[data-family="arcade"] .sp-hero { border: 2px solid var(--outline); border-radius: 14px; box-shadow: 5px 5px 0 var(--outline); }
+.sp[data-family="arcade"] .sp-hero__img { display: none; }
+.sp[data-family="arcade"] .sp-hero__emoji { display: block; padding: 14px; border: 2px solid var(--sp-accent); border-radius: 18px; background: rgba(255, 255, 255, .06); font-size: 76px; }
+.sp[data-family="arcade"] .sp-hero__level { display: inline-block; }
+.sp[data-family="arcade"] .sp-bar { height: 14px; border: 2px solid var(--outline); border-radius: 4px; background: #fff; }
+.sp[data-family="arcade"] .sp-bar i { border-radius: 0; background: repeating-linear-gradient(90deg, var(--brand) 0 9px, transparent 9px 12px); }
+.sp[data-family="arcade"] .sp-ico { border: 2px solid var(--outline); border-radius: 10px; background: var(--brand-50); }
+.sp[data-family="arcade"] .sp-week__d i { border: 2px solid var(--outline); border-radius: 6px; }
+.sp[data-family="arcade"] .sp-week__d.is-done i { background: var(--sp-accent); color: var(--outline); border-color: var(--outline); }
+@media (min-width: 901px) {
+  .sp[data-family="arcade"] .sb { border-right: 2px solid var(--outline); }
+  .sp[data-family="arcade"] .sb__i { border-radius: 10px; font-weight: 600; }
+  .sp[data-family="arcade"] .sb__i.active { background: var(--sp-accent); color: #14121f; border: 2px solid var(--outline); box-shadow: 3px 3px 0 var(--outline); padding: 6px 10px; }
+  .sp[data-family="arcade"] .sb__i.active .sb__ic { color: #14121f; }
+  .sp[data-family="arcade"] .sb__i.active::before { display: none; }
+}
+
+/* =====================  CLASS 9-10  ·  teen: modern app, one colour per group  ===================== */
+.sp[data-family="teen"] :is(h1, h2, h3, h4) { font-weight: 700; letter-spacing: -.015em; }
+.sp[data-family="teen"] :is(.sp-card, .sp-course) { border: 1px solid var(--line); border-radius: 22px; box-shadow: 0 14px 30px -18px color-mix(in srgb, var(--brand) 55%, transparent); }
+.sp[data-family="teen"] .sp-course:hover { box-shadow: 0 20px 36px -16px color-mix(in srgb, var(--brand) 60%, transparent); }
+.sp[data-family="teen"] .btn { border-radius: 999px; }
+.sp[data-family="teen"] .sp-hero { border-radius: 30px; }
+.sp[data-family="teen"] .sp-hero__img { display: none; }
+.sp[data-family="teen"] .sp-hero__emoji { display: grid; place-items: center; width: 150px; height: 150px; border-radius: 50%; background: rgba(255, 255, 255, .1); font-size: 74px; }
+.sp[data-family="teen"] .sp-ico { border-radius: 50%; background: var(--brand-50); color: var(--brand-dark); }
+.sp[data-family="teen"] .sp-bar { height: 9px; background: var(--brand-100); }
+.sp[data-family="teen"] .sp-bar i { background: var(--brand); }
+.sp[data-family="teen"] .sp-week { border-radius: 18px; }
+@media (min-width: 901px) {
+  .sp[data-family="teen"] .sb__i { border-radius: 999px; }
+  .sp[data-family="teen"] .sb__i.active { background: var(--brand-50); color: var(--brand-dark); }
+  .sp[data-family="teen"] .sb__i.active .sb__ic { background: var(--brand); color: #fff; border-radius: 50%; }
+  .sp[data-family="teen"] .sb__i.active::before { display: none; }
+}
+
+/* =====================  CLASS 11-12  ·  focus: calm, crisp, exam season  ===================== */
+.sp[data-family="focus"] :is(h1, h2, h3, h4) { font-weight: 700; letter-spacing: -.01em; }
+.sp[data-family="focus"] :is(.sp-card, .sp-course) { border-radius: 10px; box-shadow: none; }
+.sp[data-family="focus"] .sp-course:hover { transform: none; box-shadow: 0 0 0 1.5px var(--brand); }
+.sp[data-family="focus"] .btn { border-radius: 8px; }
+.sp[data-family="focus"] .sp-hero { border-radius: 12px; border-left: 6px solid var(--sp-accent); }
+.sp[data-family="focus"] .sp-stat strong, .sp[data-family="focus"] .sp-tile strong { font-variant-numeric: tabular-nums; }
+.sp[data-family="focus"] .sp-ico { border-radius: 8px; background: var(--brand-50); color: var(--brand-dark); }
+.sp[data-family="focus"] .sp-bar { height: 6px; border-radius: 3px; background: var(--brand-100); }
+.sp[data-family="focus"] .sp-bar i { border-radius: 3px; }
+.sp[data-family="focus"] .sp-week { border-radius: 10px; }
+@media (min-width: 901px) {
+  .sp[data-family="focus"] .sb__i { border-radius: 8px; padding-top: 6px; padding-bottom: 6px; }
+  .sp[data-family="focus"] .sb__i.active { background: var(--brand-50); }
+}
+
+/* =====================  everything else  ·  pro: one identity per course  ===================== */
+.sp[data-family="pro"] .sp-ico { background: var(--brand-50); color: var(--brand-dark); }
+.sp[data-family="pro"] .sp-bar { background: var(--brand-100); }
+@media (min-width: 901px) {
+  .sp[data-family="pro"] .sb__i.active { background: var(--brand-50); }
+}
+
+/* ---- small screens ---- */
+@media (max-width: 700px) {
+  .sp-hero__emoji { right: 18px; top: 22px; translate: none; font-size: 52px; }
+  .sp[data-family="arcade"] .sp-hero__emoji { padding: 8px; font-size: 40px; }
+  .sp[data-family="teen"] .sp-hero__emoji { width: 76px; height: 76px; font-size: 38px; }
+}

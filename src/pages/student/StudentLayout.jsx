@@ -9,6 +9,8 @@ import { useNotices } from "../../lib/notices.js";
 import { useStudentLinks } from "../../lib/links.js";
 import { touchActive } from "../../lib/db.js";
 import "../../student.css";
+import "../../student-themes.css";
+import { themeFor } from "../../data/themes.js";
 import "../../auth.css";
 import { useI18n } from "../../i18n/index.jsx";
 
@@ -92,12 +94,20 @@ export default function StudentLayout() {
   const unread = useNotices().filter((n) => n.unread).length;
   const userId = user && !user.demo ? user.id : null;
   useEffect(() => { if (userId) touchActive(); }, [userId]); // lets the parent see "last active"
+  const theme = themeFor(user);
+  useEffect(() => { // heading font of this class' theme, loaded only when needed
+    if (!theme.fontHref) return undefined;
+    const link = document.createElement("link");
+    link.rel = "stylesheet"; link.href = theme.fontHref;
+    document.head.appendChild(link);
+    return () => link.remove();
+  }, [theme.fontHref]);
   if (!user) return <Navigate to="/" replace />; // not logged in: back to the public site
   if (user.role !== "student") return <Navigate to={homeFor(user)} replace />;
   const out = () => { logout(); navigate("/"); };
 
   return (
-    <div className="sp">
+    <div className="sp" data-theme={theme.id} data-family={theme.family} data-pat={theme.pattern} style={theme.vars}>
       <TopBar user={user} />
       <div className="sp-body">
         <PanelSidebar label={t("Student")} items={ITEMS.map((i) => (i.to === "/student/family" ? { ...i, badge: pending } : i.to === "/student/notices" ? { ...i, badge: unread } : i))} explore={EXPLORE} user={user} role={t("Student · {class}", { class: cn(user.classSlug) })} onLogout={out} />

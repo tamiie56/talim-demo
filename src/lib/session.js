@@ -64,6 +64,12 @@ export const updateSession = (patch) => {
   if (cache.demo) { commit({ ...cache, ...patch }); return; }
   saveProfile(cache.id, patch);
 };
+// Class 9-10 / 11-12 group (science, commerce, arts). Demo accounts keep it on the session, real accounts inside prefs.
+export const setStream = (user, stream) => {
+  if (!cache || !user) return;
+  if (cache.demo) { commit({ ...cache, stream }); return; }
+  saveProfile(cache.id, { prefs: { ...(user.prefs || {}), stream } });
+};
 export const logout = () => {
   if (cache && !cache.demo) api("/logout");
   commit(null);
