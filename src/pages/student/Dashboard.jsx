@@ -35,6 +35,7 @@ function Welcome({ user, cat }) {
       <div className="sp-hero__img" aria-hidden="true">
         {photos.categories[cat.slug] && <Photo id={photos.categories[cat.slug]} w={1000} eager />}
       </div>
+      <div className="sp-hero__scatter" aria-hidden="true"><ThemeArt id={theme.id} family={theme.family} mode="scatter" /></div>
       <div className="sp-hero__art" aria-hidden="true"><ThemeArt id={theme.id} /></div>
       <div className="sp-hero__txt">
         <p className="sp-hero__eyebrow">{t(theme.hello || greetingKey())}</p>

@@ -15,7 +15,7 @@
 }
 
 /* ---- welcome banner (all themes) ---- */
-.sp[data-theme] .sp-hero { background: var(--sp-hero); }
+.sp[data-theme] .sp-hero { background: radial-gradient(circle at 80% 46%, color-mix(in srgb, var(--sp-accent) 24%, transparent), transparent 54%), var(--sp-hero); }
 .sp[data-theme] .sp-hero__eyebrow { color: var(--sp-accent); }
 .sp[data-theme] .sp-hero::before { content: ""; position: absolute; inset: 0; background-image: var(--pat, none); background-size: var(--pat-size, 28px 28px); pointer-events: none; }
 .sp-hero__level { display: none; padding: 4px 12px; border-radius: 8px; background: var(--sp-accent); color: #14121f; font-size: 13.5px; font-weight: 800; letter-spacing: .02em; }
@@ -33,8 +33,14 @@
 .sp-sec__ico { display: inline-grid; place-items: center; width: 40px; height: 40px; margin-right: 10px; border-radius: 12px; background: var(--brand-100); vertical-align: middle; }
 .sp-sec__ico .sp-art { width: 30px; height: 28px; }
 .sp[data-theme] .sp-sec h2 { display: flex; align-items: center; }
-.sb__art { display: grid; place-items: center; margin: 0 14px 10px; padding: 10px; border-radius: 20px; background: var(--brand-100); }
-.sb__art .sp-art { width: 100%; max-width: 150px; height: auto; }
+.sb__art { display: grid; place-items: center; flex: none; margin: 0 6px; padding: 8px 10px 10px; border-radius: 20px; background: var(--brand-100); }
+.sb__art .sp-art { width: 100%; max-width: 96px; height: auto; }
+@media (min-width: 901px) {
+  /* the menu scrolls on short screens; the picture and the profile card always stay in view */
+  .sp[data-theme] .sb { overflow: hidden; }
+  .sp[data-theme] .sb__nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
+  .sp[data-theme] .sb__foot { flex: none; }
+}
 .sp-backdrop { position: fixed; right: 0; bottom: 0; z-index: 0; width: min(640px, 52vw); opacity: .055; pointer-events: none; }
 .sp-backdrop .sp-art { width: 100%; height: auto; }
 .sp[data-theme] .sp-main { position: relative; z-index: 1; }
@@ -47,6 +53,23 @@
 @keyframes spFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 @media (max-width: 1100px) { .sp-hero__art { opacity: .45; } }
 @media (max-width: 900px) { .sb__art, .sp-backdrop { display: none; } }
+
+.sp-hero__scatter { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.sp-hero__scatter .sp-art { width: 100%; height: 100%; }
+.sp-hero__art .sp-art--hero { filter: drop-shadow(0 12px 14px rgba(0, 0, 0, .3)); }
+.sb__quote { margin: 8px 4px 2px; font-size: 12.5px; font-weight: 600; line-height: 1.4; text-align: center; color: var(--brand-dark); }
+.sp[data-family="cartoon"] .sp-hero h1 { text-shadow: 0 3px 0 rgba(0, 0, 0, .22); }
+.sp[data-family="arcade"] .sp-hero h1 { text-shadow: 3px 3px 0 rgba(0, 0, 0, .45); }
+.sp[data-family="cartoon"] .sp-stat:nth-child(odd) { transform: rotate(-.8deg); }
+.sp[data-family="cartoon"] .sp-stat:nth-child(even) { transform: rotate(.8deg); }
+
+/* ---- the page builds up softly when it opens ---- */
+@keyframes spIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.sp[data-theme] .sp-main > * > * { animation: spIn .55s cubic-bezier(.2, .7, .2, 1) both; }
+.sp[data-theme] .sp-main > * > *:nth-child(2) { animation-delay: .07s; }
+.sp[data-theme] .sp-main > * > *:nth-child(3) { animation-delay: .14s; }
+.sp[data-theme] .sp-main > * > *:nth-child(4) { animation-delay: .21s; }
+.sp[data-theme] .sp-main > * > *:nth-child(n+5) { animation-delay: .28s; }
 
 /* ---- banner patterns ---- */
 .sp[data-pat="grid"] { --pat: linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px); --pat-size: 26px 26px; }
