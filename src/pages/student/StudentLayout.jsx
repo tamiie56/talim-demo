@@ -112,7 +112,7 @@ export default function StudentLayout() {
       <TopBar user={user} />
       <div className="sp-body">
         <div className="sp-backdrop" aria-hidden="true"><ThemeArt id={theme.id} mode="backdrop" /></div>
-        <PanelSidebar label={t("Student")} items={ITEMS.map((i) => (i.to === "/student/family" ? { ...i, badge: pending } : i.to === "/student/notices" ? { ...i, badge: unread } : i))} explore={EXPLORE} user={user} role={t("Student · {class}", { class: cn(user.classSlug) })} onLogout={out} extra={<div className="sb__art"><ThemeArt id={theme.id} mode="mini" /><p className="sb__quote">{t(theme.quote)}</p></div>} />
+        <PanelSidebar label={t("Student")} items={ITEMS.map((i) => (i.to === "/student/family" ? { ...i, badge: pending } : i.to === "/student/notices" ? { ...i, badge: unread } : i))} explore={EXPLORE} user={user} role={t("Student · {class}", { class: cn(user.classSlug) })} onLogout={out} />
         <div className="sp-main"><Outlet /></div>
       </div>
       <footer className="sp-foot">

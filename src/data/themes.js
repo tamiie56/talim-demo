@@ -71,15 +71,6 @@ const COPY = {
   teen: { continue: "Pick up where you left off" },
   focus: { continue: "Continue studying", prep: "Exam preparation" },
 };
-// one short line under the sidebar picture
-const QUOTES = {
-  primary: "Learning is an adventure!", junior: "Every lesson is a level up.",
-  ssc: "One chapter a day goes far.", "ssc:science": "Curious minds change the world.", "ssc:commerce": "Good habits grow like savings.", "ssc:arts": "Words and ideas shape the world.",
-  hsc: "Steady effort wins exams.", "hsc:science": "Think it through, then prove it.", "hsc:commerce": "Numbers tell the story.", "hsc:arts": "Read widely, think deeply.",
-  madrasa: "Knowledge is light.", technical: "Build skills with your hands.", "admission-medical": "A future doctor in the making.", "admission-engineering": "Design today, build tomorrow.",
-  "admission-university": "Your seat is waiting.", university: "Learn deeply, graduate proudly.", bcs: "Prepare today, serve tomorrow.", bank: "Practice makes you bank-ready.",
-  "govt-job": "Teach, inspire, repeat.", ielts: "Your world is waiting.", english: "Speak up, speak well.", skills: "Ship something today.", default: "Keep learning every day.",
-};
 const stack = (name) => `"${name}", "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif`;
 
 // theme for a student { classSlug, stream?, prefs? }
@@ -92,7 +83,6 @@ export function themeFor(user) {
     ...t,
     id,
     copy: COPY[t.family] || {},
-    quote: QUOTES[id] || QUOTES.default,
     fontHref: t.font ? FONTS[t.font] : undefined,
     vars: { "--brand": t.brand, "--sp-hero": t.hero, "--sp-accent": t.accent, "--font-display": t.font ? stack(t.font) : undefined },
   };

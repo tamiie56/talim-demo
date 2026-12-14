@@ -33,31 +33,20 @@
 .sp-sec__ico { display: inline-grid; place-items: center; width: 40px; height: 40px; margin-right: 10px; border-radius: 12px; background: var(--brand-100); vertical-align: middle; }
 .sp-sec__ico .sp-art { width: 30px; height: 28px; }
 .sp[data-theme] .sp-sec h2 { display: flex; align-items: center; }
-.sb__art { display: grid; place-items: center; flex: none; margin: 0 6px; padding: 8px 10px 10px; border-radius: 20px; background: var(--brand-100); }
-.sb__art .sp-art { width: 100%; max-width: 96px; height: auto; }
-@media (min-width: 901px) {
-  /* the menu scrolls on short screens; the picture and the profile card always stay in view */
-  .sp[data-theme] .sb { overflow: hidden; }
-  .sp[data-theme] .sb__nav { flex: 1 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
-  .sp[data-theme] .sb__foot { flex: none; }
-}
+/* sidebar: no visible scrollbar (it still scrolls on short screens) */
+.sp[data-theme] .sb { scrollbar-width: none; }
+.sp[data-theme] .sb::-webkit-scrollbar { display: none; }
 .sp-backdrop { position: fixed; right: 0; bottom: 0; z-index: 0; width: min(640px, 52vw); opacity: .055; pointer-events: none; }
 .sp-backdrop .sp-art { width: 100%; height: auto; }
 .sp[data-theme] .sp-main { position: relative; z-index: 1; }
 .sp[data-family="cartoon"] .sp-hero__art .sp-art { --art-line: var(--outline); --art-lw: 3px; animation: spFloat 4s ease-in-out infinite; }
-.sp[data-family="cartoon"] .sp-sec__ico .sp-art, .sp[data-family="cartoon"] .sb__art .sp-art { --art-line: var(--outline); --art-lw: 2.5px; }
-.sp[data-family="cartoon"] .sb__art { border: 3px solid var(--outline); border-radius: 26px; }
-.sp[data-family="arcade"] .sb__art { border: 2px solid var(--outline); border-radius: 12px; box-shadow: 3px 3px 0 var(--outline); }
 .sp[data-family="arcade"] .sp-sec__ico { border: 2px solid var(--outline); border-radius: 8px; }
-.sp[data-family="focus"] .sb__art, .sp[data-family="focus"] .sp-sec__ico { border-radius: 10px; }
 @keyframes spFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 @media (max-width: 1100px) { .sp-hero__art { opacity: .45; } }
-@media (max-width: 900px) { .sb__art, .sp-backdrop { display: none; } }
 
 .sp-hero__scatter { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 .sp-hero__scatter .sp-art { width: 100%; height: 100%; }
 .sp-hero__art .sp-art--hero { filter: drop-shadow(0 12px 14px rgba(0, 0, 0, .3)); }
-.sb__quote { margin: 8px 4px 2px; font-size: 12.5px; font-weight: 600; line-height: 1.4; text-align: center; color: var(--brand-dark); }
 .sp[data-family="cartoon"] .sp-hero h1 { text-shadow: 0 3px 0 rgba(0, 0, 0, .22); }
 .sp[data-family="arcade"] .sp-hero h1 { text-shadow: 3px 3px 0 rgba(0, 0, 0, .45); }
 .sp[data-family="cartoon"] .sp-stat:nth-child(odd) { transform: rotate(-.8deg); }
@@ -190,3 +179,7 @@
   .sp[data-theme] .sp-hero { min-height: 0; }
   .sp-hero__art { right: 4px; top: 10px; translate: none; height: 118px; opacity: .4; }
 }
+
+/* sidebar: no visible scrollbar (it still scrolls with the wheel on very short screens) */
+.sp[data-theme] .sb { scrollbar-width: none; }
+.sp[data-theme] .sb::-webkit-scrollbar { display: none; }
