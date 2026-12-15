@@ -38,21 +38,21 @@ const THEMES = {
 
   // ---- Class 9-10
   ssc: { family: "teen", brand: "#7b68c2", hero: "#2a2347", accent: "#c9bdf0", pattern: "dots", font: "Outfit" },
-  "ssc:science": { family: "teen", brand: "#0e9aa7", hero: "#0b3b43", accent: "#7ee8f0", pattern: "grid", font: "Outfit" },
-  "ssc:commerce": { family: "teen", brand: "#1f9d6b", hero: "#0f3d2e", accent: "#f2c14e", pattern: "bars", font: "Outfit" },
-  "ssc:arts": { family: "teen", brand: "#a8428f", hero: "#3b1740", accent: "#ffb866", pattern: "wave", font: "Outfit" },
+  "ssc:science": { photo: 6208728, family: "teen", brand: "#0e9aa7", hero: "#0b3b43", accent: "#7ee8f0", pattern: "grid", font: "Outfit" },
+  "ssc:commerce": { photo: 5717779, family: "teen", brand: "#1f9d6b", hero: "#0f3d2e", accent: "#f2c14e", pattern: "bars", font: "Outfit" },
+  "ssc:arts": { photo: 5728200, family: "teen", brand: "#a8428f", hero: "#3b1740", accent: "#ffb866", pattern: "wave", font: "Outfit" },
 
   // ---- Class 11-12
   hsc: { family: "focus", brand: "#7b68c2", hero: "#211c3a", accent: "#c9bdf0", pattern: "lines", font: "Manrope" },
-  "hsc:science": { family: "focus", brand: "#4c4fd0", hero: "#13154a", accent: "#9fb4ff", pattern: "grid", font: "Manrope" },
-  "hsc:commerce": { family: "focus", brand: "#9a6200", hero: "#1f1a10", accent: "#f2b134", pattern: "bars", font: "Manrope" },
+  "hsc:science": { photo: 6208709, family: "focus", brand: "#4c4fd0", hero: "#13154a", accent: "#9fb4ff", pattern: "grid", font: "Manrope" },
+  "hsc:commerce": { photo: 20801620, family: "focus", brand: "#9a6200", hero: "#1f1a10", accent: "#f2b134", pattern: "bars", font: "Manrope" },
   "hsc:arts": { family: "focus", brand: "#8b3a3a", hero: "#2b1a1a", accent: "#e8b86b", pattern: "lines", font: "Fraunces" },
 
   // ---- one identity per course / department
-  madrasa: { family: "pro", brand: "#157347", hero: "#0e3b27", accent: "#e2c15a", pattern: "star" },
+  madrasa: { photo: 7249184, family: "pro", brand: "#157347", hero: "#0e3b27", accent: "#e2c15a", pattern: "star" },
   technical: { family: "pro", brand: "#343a40", hero: "#25282d", accent: "#fcc419", pattern: "grid" },
   "admission-medical": { family: "pro", brand: "#d6336c", hero: "#3a1220", accent: "#ffa8c4", pattern: "lines" },
-  "admission-engineering": { family: "pro", brand: "#1c7ed6", hero: "#0b1f3a", accent: "#74c0fc", pattern: "grid" },
+  "admission-engineering": { photo: 3862384, family: "pro", brand: "#1c7ed6", hero: "#0b1f3a", accent: "#74c0fc", pattern: "grid" },
   "admission-university": { family: "pro", brand: "#7048e8", hero: "#1b1646", accent: "#ffcf4a", pattern: "dots" },
   university: { family: "pro", brand: "#34506e", hero: "#1a2433", accent: "#a5c0e0", pattern: "lines", font: "Fraunces" },
   bcs: { family: "pro", brand: "#b4232a", hero: "#0b3d2e", accent: "#ff9aa0", pattern: "lines" },
