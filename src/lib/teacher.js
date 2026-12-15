@@ -46,3 +46,4 @@ export const updateCourse = (c) => send("/teacher/courses/update", c);
 export const deleteCourse = (id) => send("/teacher/courses/delete", { id });
 export const announce = (a) => send("/teacher/announce", a);
 export const saveRemark = (studentId, text) => send("/teacher/remarks", { studentId, text }); // the teacher's private note about a student (empty text removes it)
+export const removeStudent = (courseId, studentId) => send("/teacher/enrollments/remove", { courseId, studentId }); // take a student out of one course

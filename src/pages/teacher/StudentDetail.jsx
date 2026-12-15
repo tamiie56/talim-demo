@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from "react-router-dom";
 import Icon from "../../components/Icon.jsx";
 import { FileList } from "../../components/FileBits.jsx";
 import { Avatar } from "../parent/shared.jsx";
+import RemoveStudent from "./RemoveStudent.jsx";
 import { useTeacher, saveRemark } from "../../lib/teacher.js";
 import { useContent, attendanceStats, homeworkState, saveAttendance, filesOf, linksOf } from "../../lib/courseContent.js";
 import { useI18n } from "../../i18n/index.jsx";
@@ -69,6 +70,7 @@ export default function StudentDetail() {
   const { students, remarks, loaded } = useTeacher();
   const content = useContent();
   const [copied, setCopied] = useState(false);
+  const [removing, setRemoving] = useState(null); // the course to remove this student from
   const s = students.find((x) => x.user.id === id);
   if (!s) return loaded ? <Navigate to="/teacher/students" replace /> : null;
 
@@ -124,7 +126,10 @@ export default function StudentDetail() {
           <section key={c.id} className="sp-card tp-scourse">
             <header className="sp-sec">
               <h3>{t(c.title)}</h3>
-              <Link to={`/teacher/courses/${c.id}`} className="sp-link">{t("Open course")} <Icon name="right" size={14} /></Link>
+              <span className="tp-scourse__act">
+                <Link to={`/teacher/courses/${c.id}`} className="sp-link">{t("Open course")} <Icon name="right" size={14} /></Link>
+                <button type="button" className="pp-cancel" onClick={() => setRemoving(c)}>{t("Remove from course")}</button>
+              </span>
             </header>
             {st.total === 0 ? <p className="tp-sum">{t("No attendance marked yet.")}</p> : (
               <p className="tp-sum">
@@ -172,6 +177,7 @@ export default function StudentDetail() {
         );
       })}
 
+      {removing && <RemoveStudent course={removing} student={u} onClose={() => setRemoving(null)} />}
       <Remark key={u.id} studentId={u.id} saved={remarks.find((r) => r.studentId === u.id)?.text || ""} />
     </div>
   );

@@ -65,6 +65,7 @@ const userRow = (r) => ({
   createdAt: iso(r.created_at), lastActiveAt: iso(r.last_active_at),
 });
 const linkRow = (r) => ({ id: r.id, parentId: r.parent_id, studentId: r.student_id, iso: iso(r.created_at) });
+const cancelRequestRow = (r) => ({ id: r.id, studentId: r.student_id, courseId: r.course_id, date: iso(r.created_at) });
 const purchaseRow = (r) => ({ id: r.id, parentId: r.parent_id, studentId: r.student_id, courseId: r.course_id, price: Number(r.price), date: iso(r.created_at) });
 const courseRow = (r) => ({ id: r.id, teacherId: r.teacher_id, category: r.category, title: r.title, description: r.description || "", price: Number(r.price), oldPrice: Number(r.old_price), lessons: Number(r.lessons), hours: Number(r.hours), createdAt: iso(r.created_at) });
 const sessionRow = (r) => ({ id: r.id, courseId: r.course_id, title: r.title, startsAt: iso(r.starts_at), link: r.link || "", createdAt: iso(r.created_at) });
@@ -263,13 +264,14 @@ export function createApi({ query }) {
     const otherIds = new Set([...links, ...requests].flatMap((x) => [x.parentId, x.studentId]));
     otherIds.delete(me.id);
     const kids = me.role === "parent" ? [...otherIds].filter((id) => links.some((l) => l.studentId === id)) : [];
-    const [others, purchases, goals, notices] = await Promise.all([
+    const [others, purchases, goals, notices, cancelRows] = await Promise.all([
       otherIds.size ? query("SELECT * FROM users WHERE id = ANY($1::text[])", [[...otherIds]]) : [],
       me.role === "parent"
         ? query("SELECT * FROM purchases WHERE parent_id = $1 OR student_id = ANY($2::text[]) ORDER BY seq DESC", [me.id, kids])
         : query("SELECT * FROM purchases WHERE student_id = $1 ORDER BY seq DESC", [me.id]),
       query("SELECT student_id, minutes FROM goals WHERE student_id = ANY($1::text[])", [[me.id, ...kids]]),
       query("SELECT * FROM notices WHERE user_id = $1 ORDER BY seq DESC LIMIT 200", [me.id]),
+      query("SELECT * FROM course_cancel_requests WHERE student_id = ANY($1::text[]) ORDER BY seq DESC", [[me.id, ...kids]]),
     ]);
     // courses made by teachers that these students joined: their classes, attendance and homework (notes are for the students only)
     const tcIds = [...new Set(purchases.map((p) => p.course_id).filter((id) => id.startsWith("tc_")))];
@@ -282,6 +284,7 @@ export function createApi({ query }) {
       links,
       requests,
       purchases: purchases.map(purchaseRow),
+      cancelRequests: cancelRows.map(cancelRequestRow),
       goals: Object.fromEntries(goals.map((g) => [g.student_id, g.minutes])),
       notices: notices.map(noticeRow),
       content,
@@ -527,18 +530,90 @@ export function createApi({ query }) {
     return { ok: true };
   });
 
-  // the parent cancels a course they bought for a linked child: the course leaves the child's account and the teacher (if any) is told
+  // ----- taking a course out of a student's account (parent cancels, student leaves, teacher removes) -----
+  // deletes the purchase (and any open cancel request), tells the teacher when a student leaves a teacher's course. Returns the course, or null when there was nothing to remove
+  const dropEnrollment = async (studentId, courseId, { tellTeacher = true } = {}) => {
+    const removed = await query("DELETE FROM purchases WHERE student_id = $1 AND course_id = $2 RETURNING id, parent_id", [studentId, courseId]);
+    if (!removed.length) return null;
+    await query("DELETE FROM course_cancel_requests WHERE student_id = $1 AND course_id = $2", [studentId, courseId]);
+    const course = (await findCourse(courseId)) || { id: courseId, title: "", teacherId: null };
+    if (tellTeacher && course.teacherId) {
+      const kid = (await query("SELECT name FROM users WHERE id = $1", [studentId]))[0];
+      await notify(course.teacherId, { title: "Enrollment cancelled", body: "{student} left {course}.", vars: { student: kid?.name || "", course: course.title } });
+    }
+    return { ...course, buyerId: removed[0].parent_id };
+  };
+  const parentsOf = async (studentId) => (await query("SELECT parent_id FROM links WHERE student_id = $1", [studentId])).map((r) => r.parent_id);
+
+  // the parent cancels a course for a linked child: it leaves the child's account and the teacher (if any) is told
   route("POST", "/purchases/cancel", { role: "parent" }, async ({ user, body }) => {
     await linkedChild(user, body.studentId);
+    const course = await dropEnrollment(body.studentId, String(body.courseId ?? ""));
+    if (!course) fail(404, "This course is not in your child's account.");
+    await notify(body.studentId, { title: "A course was removed", body: "{parent} cancelled {course} for your account.", vars: { parent: user.name, course: course.title } });
+    return { ok: true };
+  });
+
+  // a student joins a course on their own (no parent needed; the price comes from the course list, never from the browser)
+  route("POST", "/enroll", { role: "student" }, async ({ user, body }) => {
+    const course = await findCourse(body.courseId);
+    if (!course) fail(404, "This course was not found.");
+    const already = "You already joined this course.";
+    if ((await query("SELECT 1 FROM purchases WHERE student_id = $1 AND course_id = $2", [user.id, course.id])).length) fail(409, already);
+    try {
+      await query("INSERT INTO purchases (id, parent_id, student_id, course_id, price) VALUES ($1, $2, $3, $4, $5)", [newId("p"), user.id, user.id, course.id, course.price]); // parent_id is the student's own id: they bought it themselves
+    } catch (e) {
+      if (e.code === UNIQUE_VIOLATION) fail(409, already);
+      throw e;
+    }
+    if (course.teacherId) await notify(course.teacherId, { title: "New enrollment", body: "{student} joined {course}.", vars: { student: user.name, course: course.title, studentId: user.id } });
+    for (const pid of await parentsOf(user.id)) await notify(pid, { title: "Your child joined a course", body: "{student} joined {course}.", vars: { student: user.name, course: course.title } });
+    return { ok: true };
+  });
+
+  // can the student cancel this course alone? Yes when they bought it themselves, or the parent who bought it is no longer linked
+  const buyerStillLinked = async (studentId, buyerId) => buyerId !== studentId && (await pairExists("links", buyerId, studentId));
+
+  route("POST", "/purchases/leave", { role: "student" }, async ({ user, body }) => {
     const courseId = String(body.courseId ?? "");
-    const removed = await query("DELETE FROM purchases WHERE student_id = $1 AND course_id = $2 RETURNING id", [body.studentId, courseId]);
-    if (!removed.length) fail(404, "This course is not in your child's account.");
+    const mine = (await query("SELECT parent_id FROM purchases WHERE student_id = $1 AND course_id = $2", [user.id, courseId]))[0];
+    if (!mine) fail(404, "You have not joined this course.");
+    if (await buyerStillLinked(user.id, mine.parent_id)) fail(403, "Your parent bought this course, so ask your parent to cancel it.");
+    const course = await dropEnrollment(user.id, courseId);
+    if (course) for (const pid of await parentsOf(user.id)) await notify(pid, { title: "Your child left a course", body: "{student} left {course}.", vars: { student: user.name, course: course.title } });
+    return { ok: true };
+  });
+
+  // the student asks the parent who bought the course to cancel it
+  route("POST", "/cancel-requests", { role: "student" }, async ({ user, body }) => {
+    const courseId = String(body.courseId ?? "");
+    const mine = (await query("SELECT parent_id FROM purchases WHERE student_id = $1 AND course_id = $2", [user.id, courseId]))[0];
+    if (!mine) fail(404, "You have not joined this course.");
+    if (!(await buyerStillLinked(user.id, mine.parent_id))) fail(400, "You can cancel this course yourself.");
+    const made = await query("INSERT INTO course_cancel_requests (id, student_id, course_id) VALUES ($1, $2, $3) ON CONFLICT (student_id, course_id) DO NOTHING RETURNING id", [newId("r"), user.id, courseId]);
+    if (!made.length) fail(409, "You already asked your parent to cancel this course.");
     const course = await findCourse(courseId);
-    const title = course?.title || "";
-    await notify(body.studentId, { title: "A course was removed", body: "{parent} cancelled {course} for your account.", vars: { parent: user.name, course: title } });
-    if (course?.teacherId) {
-      const kid = (await query("SELECT name FROM users WHERE id = $1", [body.studentId]))[0];
-      await notify(course.teacherId, { title: "Enrollment cancelled", body: "{student} left {course}.", vars: { student: kid?.name || "", course: title } });
+    for (const pid of await parentsOf(user.id)) await notify(pid, { title: "Course cancel request", body: "{student} asked to cancel {course}.", vars: { student: user.name, course: course?.title || "", studentId: user.id } });
+    return { ok: true };
+  });
+
+  route("POST", "/cancel-requests/withdraw", { role: "student" }, async ({ user, body }) => {
+    await query("DELETE FROM course_cancel_requests WHERE student_id = $1 AND course_id = $2", [user.id, String(body.courseId ?? "")]);
+    return { ok: true };
+  });
+
+  // the parent approves (the course leaves the account) or declines (the course stays)
+  route("POST", "/cancel-requests/respond", { role: "parent" }, async ({ user, body }) => {
+    const req = (await query("SELECT * FROM course_cancel_requests WHERE id = $1", [String(body.requestId ?? "")]))[0];
+    if (!req) return { ok: true }; // answered already (maybe by the other parent)
+    await linkedChild(user, req.student_id);
+    const course = (await findCourse(req.course_id)) || { title: "" };
+    if (body.accept === true) {
+      await dropEnrollment(req.student_id, req.course_id);
+      await notify(req.student_id, { title: "A course was removed", body: "{parent} cancelled {course} for your account.", vars: { parent: user.name, course: course.title } });
+    } else {
+      await query("DELETE FROM course_cancel_requests WHERE id = $1", [req.id]);
+      await notify(req.student_id, { title: "Cancel request declined", body: "{parent} kept {course} in your account.", vars: { parent: user.name, course: course.title } });
     }
     return { ok: true };
   });
@@ -702,6 +777,17 @@ export function createApi({ query }) {
     if ((await query(`SELECT count(*)::int AS n FROM ${table} WHERE course_id = $1`, [courseId]))[0].n >= max) fail(400, "This course has reached its limit. Delete an old item first.");
   };
   const ownedBy = (table) => `SELECT t.id FROM ${table} t JOIN teacher_courses c ON c.id = t.course_id WHERE t.id = $1 AND c.teacher_id = $2`;
+
+  // the teacher takes a student out of their course (for a student whose parent never logs in, or who cannot cancel themselves)
+  route("POST", "/teacher/enrollments/remove", { role: "teacher" }, async ({ user, body }) => {
+    const course = await ownCourse(user, body.courseId);
+    const studentId = String(body.studentId ?? "");
+    const kid = (await query("SELECT name FROM users WHERE id = $1", [studentId]))[0];
+    if (!(await dropEnrollment(studentId, course.id, { tellTeacher: false }))) fail(404, "This student is not in your course.");
+    await notify(studentId, { title: "You were removed from a course", body: "{teacher} removed you from {course}.", vars: { teacher: user.name, course: course.title } });
+    for (const pid of await parentsOf(studentId)) await notify(pid, { title: "Your child was removed from a course", body: "{student} was removed from {course} by the teacher.", vars: { student: kid?.name || "", course: course.title } });
+    return { ok: true };
+  });
 
   route("POST", "/teacher/sessions", { role: "teacher" }, async ({ user, body }) => {
     const course = await ownCourse(user, body.courseId);

@@ -16,9 +16,14 @@ const when = (iso) => (iso ? new Date(iso).toLocaleString("en-GB", { day: "numer
 export function studentView(u, db) {
   const goalMin = db.goals[u.id] ?? 30;
   const seen = new Set();
+  // parentHeld: a linked parent bought it, so the student asks them to cancel; otherwise the student can cancel alone
   const enrolled = db.purchases
     .filter((p) => p.studentId === u.id)
-    .map((p) => ({ course: getCourses().find((c) => c.id === p.courseId), progress: 0, last: "Not started yet", bought: true }))
+    .map((p) => ({
+      course: getCourses().find((c) => c.id === p.courseId), progress: 0, last: "Not started yet", bought: true,
+      parentHeld: p.parentId !== u.id && db.links.some((l) => l.parentId === p.parentId && l.studentId === u.id),
+      requested: (db.cancelRequests || []).some((r) => r.studentId === u.id && r.courseId === p.courseId),
+    }))
     .filter((e) => e.course && !seen.has(e.course.id) && seen.add(e.course.id));
   return {
     id: u.id, linked: true, code: u.code, name: u.name, classSlug: u.classSlug, school: u.school || "",

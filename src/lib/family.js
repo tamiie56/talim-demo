@@ -62,11 +62,13 @@ export function useFamily() {
   const legacy = useSyncExternalStore(subscribe, () => cache, () => empty);
   const catalog = useCourses();
   return useMemo(() => {
-    if (!user || user.demo) return { children: build(legacy), purchases: legacy.purchases, requests: [] };
+    if (!user || user.demo) return { children: build(legacy), purchases: legacy.purchases, requests: [], cancelRequests: [] };
     return {
       children: db.links.filter((l) => l.parentId === user.id).map((l) => db.users.find((u) => u.id === l.studentId)).filter(Boolean).map((u) => studentView(u, db)),
       purchases: db.purchases.filter((p) => p.parentId === user.id).map((p) => ({ ...p, childId: p.studentId })),
       requests: db.requests.filter((r) => r.parentId === user.id).map((r) => ({ ...r, student: db.users.find((u) => u.id === r.studentId) })).filter((r) => r.student),
+      // students who asked to cancel a course (answered with respondCancel)
+      cancelRequests: (db.cancelRequests || []).map((r) => ({ ...r, student: db.users.find((u) => u.id === r.studentId) })).filter((r) => r.student),
     };
   }, [user, db, legacy, catalog]);
 }
@@ -122,6 +124,8 @@ export const cancelCourse = (childId, courseId) => {
   });
   return undefined;
 };
+
+export const respondCancel = (requestId, accept) => act("/cancel-requests/respond", { requestId, accept }); // real parents only
 
 export const setGoal = (childId, min) => {
   if (realParent()) return act("/goal", { studentId: childId, min });

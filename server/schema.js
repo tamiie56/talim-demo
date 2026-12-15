@@ -1,5 +1,5 @@
 // Database tables. Created automatically the first time the API runs (see ensureSchema in api.js).
-export const LAST_TABLE = "announcement_mentions"; // created last: if it exists, everything before it does too
+export const LAST_TABLE = "course_cancel_requests"; // created last: if it exists, everything before it does too
 
 export const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS users (
@@ -234,10 +234,20 @@ export const SCHEMA = [
   // a comment can answer one particular comment (the comment it answers may be deleted later: the link just goes away)
   `ALTER TABLE announcement_comments ADD COLUMN IF NOT EXISTS reply_to text REFERENCES announcement_comments(id) ON DELETE SET NULL`,
   // who was mentioned (@name): in an announcement itself (comment_id is null) or in one of its comments. Created last, so an existing database that only has the tables above gets it too
-  `CREATE TABLE IF NOT EXISTS ${LAST_TABLE} (
+  `CREATE TABLE IF NOT EXISTS announcement_mentions (
     announcement_id text NOT NULL REFERENCES announcements(id) ON DELETE CASCADE,
     comment_id text REFERENCES announcement_comments(id) ON DELETE CASCADE,
     user_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE
   )`,
   `CREATE INDEX IF NOT EXISTS announcement_mentions_ann_idx ON announcement_mentions(announcement_id)`,
+  // a student with a parent linked asks that parent to cancel a course the parent bought. Created last, so an existing database gets it too
+  `CREATE TABLE IF NOT EXISTS ${LAST_TABLE} (
+    seq bigserial,
+    id text PRIMARY KEY,
+    student_id text NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    course_id text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (student_id, course_id)
+  )`,
+  `CREATE INDEX IF NOT EXISTS course_cancel_requests_student_idx ON course_cancel_requests(student_id)`,
 ];

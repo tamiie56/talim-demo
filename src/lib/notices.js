@@ -44,6 +44,10 @@ const GOES_TO = {
     "{name} declined your request": "/parent/children",
     "{name} unlinked your account": "/parent/children",
     "Weekly progress report is ready": "/parent/children",
+    "Course cancel request": "/parent/payments",
+    "Your child joined a course": "/parent/children",
+    "Your child left a course": "/parent/children",
+    "Your child was removed from a course": "/parent/children",
     "Nusrat missed 3 study days": "/parent/children",
   },
   student: {
@@ -51,11 +55,13 @@ const GOES_TO = {
     "A parent unlinked from your account": "/student/family",
     "A new course is ready": "/student/courses",
     "A course was removed": "/student/courses",
+    "Cancel request declined": "/student/courses",
+    "You were removed from a course": "/student/courses",
     "Join your course group!": "/student/courses",
     "New lessons added": "/student/courses",
   },
 };
-GOES_TO.teacher = { "New enrollment": (n) => (n.vars?.studentId ? `/teacher/students/${n.vars.studentId}` : "/teacher/students") }; // a new student: straight to their profile
+GOES_TO.teacher = { "Enrollment cancelled": "/teacher/students", "New enrollment": (n) => (n.vars?.studentId ? `/teacher/students/${n.vars.studentId}` : "/teacher/students") }; // a new student: straight to their profile
 const toCourse = (n) => (n.vars?.courseId ? `/student/courses/${n.vars.courseId}` : "/student/courses");
 Object.assign(GOES_TO.student, { "New class scheduled": toCourse, "New homework": toCourse, "Homework updated": toCourse, "New video lesson": toCourse, "Live class started": toCourse, "New lecture note": toCourse });
 export const noticeTarget = (n, role) => {
@@ -64,7 +70,7 @@ export const noticeTarget = (n, role) => {
 };
 
 // the button inside an opened notice: where it leads and what to call it (null when the notice has nowhere to go but the Notices page)
-const ACTION_LABELS = [[/^\/student\/courses\/.+/, "Open course"], [/^\/student\/courses/, "My courses"], [/^\/student\/family/, "Family"], [/^\/parent\/children/, "My children"], [/^\/teacher\/students\/.+/, "Student profile"], [/^\/teacher\/students/, "Students"]];
+const ACTION_LABELS = [[/^\/student\/courses\/.+/, "Open course"], [/^\/student\/courses/, "My courses"], [/^\/student\/family/, "Family"], [/^\/parent\/children/, "My children"], [/^\/parent\/payments/, "Payments"], [/^\/teacher\/students\/.+/, "Student profile"], [/^\/teacher\/students/, "Students"]];
 export function noticeAction(n, role) {
   const to = noticeTarget(n, role);
   if (to === `/${role}/notices`) return null;
