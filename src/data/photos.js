@@ -1,7 +1,8 @@
 // Free-to-use photos from Pexels (https://www.pexels.com). Replace any ID with your own later,
 // or point to local files in /public/images/ by changing the px() helper.
-export const px = (id, w = 800) =>
-  `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`;
+export const px = (id, w = 800) => (typeof id === "string" && id.startsWith("http")
+  ? id // a full image link (for example a portrait from randomuser.me)
+  : `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=${w}`);
 
 export const photos = {
   hero: 4778621,

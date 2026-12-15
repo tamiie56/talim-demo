@@ -40,7 +40,11 @@ export default function Stats() {
             <p className="stats__sub">{t("Students across Bangladesh")}</p>
             <div className="stats__stack" aria-hidden="true">
               {TONES.slice(0, 4).map((c, i) => (
-                <span key={c} className={`stats__avatar stats__avatar--${c}`}><Icon name="user" size={18} /></span>
+                <span key={c} className={`stats__avatar stats__avatar--${c}`}>
+                  {site.crowd?.[i]
+                    ? <Photo id={site.crowd[i]} w={80} alt="" fallback={<Icon name="user" size={18} />} />
+                    : <Icon name="user" size={18} />}
+                </span>
               ))}
               <span className="stats__more"><b>{t("+12k")}</b><i>{t("now")}</i></span>
             </div>
