@@ -9,7 +9,8 @@ import { photos } from "../../data/photos.js";
 import { useSession, updateSession, setStream } from "../../lib/session.js";
 import { themeFor, streamOf, hasStreams, STREAMS } from "../../data/themes.js";
 import { useStudentData } from "../../lib/studentData.js";
-import { useNotices, nt, nd } from "../../lib/notices.js";
+import { useNotices, markRead, nt, nd } from "../../lib/notices.js";
+import NoticeModal from "../../components/NoticeModal.jsx";
 import { useStudentLinks } from "../../lib/links.js";
 import ThemeArt from "../../components/ThemeArt.jsx";
 import { useI18n } from "../../i18n/index.jsx";
@@ -182,6 +183,7 @@ export default function Dashboard() {
   const courses = useCourses();
   const { enrolled } = useStudentData();
   const notices = useNotices();
+  const [shown, setShown] = useState(null); // the notice opened from the Notices card
   const { requests } = useStudentLinks(user?.id);
   if (!user) return null;
   const theme = themeFor(user);
@@ -228,11 +230,11 @@ export default function Dashboard() {
             <header className="sp-sec sp-sec--tight"><h3>{t("Notices")} {unread > 0 && <span className="sp-badge">{unread}</span>}</h3><Link to="/student/notices" className="sp-link">{t("View all")} <Icon name="right" size={14} /></Link></header>
             {notices.length === 0 && <p className="pp-empty">{t("No notices yet.")}</p>}
             {notices.slice(0, 5).map((n) => (
-              <article key={n.id} className="sp-notice">
+              <button type="button" key={n.id} className="sp-notice sp-notice--btn" onClick={() => { markRead(n); setShown(n); }}>
                 <h4>{n.unread && <i />}{nt(t, n, "title")}</h4>
                 <p>{nt(t, n, "body")}</p>
                 <small>{nd(t, date, n)}</small>
-              </article>
+              </button>
             ))}
           </section>
           {!user.demo && (
@@ -247,6 +249,7 @@ export default function Dashboard() {
           <Prep slug={cat.slug} copy={theme.copy} />
         </aside>
       </div>
+      {shown && <NoticeModal notice={shown} role="student" onClose={() => setShown(null)} />}
     </div>
   );
 }

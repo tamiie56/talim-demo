@@ -191,3 +191,10 @@
   .sp[data-theme] .sp-hero__txt { max-width: none; }
   .sp[data-theme] .sp-hero__photo { width: 100%; opacity: .35; -webkit-mask-image: none; mask-image: none; }
 }
+
+/* a notice in the dashboard card opens in full when clicked (same pop-up as the Notices page) */
+.sp-notice--btn { width: calc(100% + 16px); padding-left: 8px; padding-right: 8px; margin: 0 -8px; border: 0; border-top: 1px solid var(--line); border-radius: 10px; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; transition: background .15s; }
+.sp-notice--btn:first-of-type { border-top-color: transparent; }
+.sp-notice--btn:hover, .sp-notice--btn:focus-visible { background: var(--surface, #f6f6f8); }
+.sp-notice--btn:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.sp-notice--btn p { -webkit-line-clamp: 2; }
