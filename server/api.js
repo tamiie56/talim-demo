@@ -527,6 +527,22 @@ export function createApi({ query }) {
     return { ok: true };
   });
 
+  // the parent cancels a course they bought for a linked child: the course leaves the child's account and the teacher (if any) is told
+  route("POST", "/purchases/cancel", { role: "parent" }, async ({ user, body }) => {
+    await linkedChild(user, body.studentId);
+    const courseId = String(body.courseId ?? "");
+    const removed = await query("DELETE FROM purchases WHERE student_id = $1 AND course_id = $2 RETURNING id", [body.studentId, courseId]);
+    if (!removed.length) fail(404, "This course is not in your child's account.");
+    const course = await findCourse(courseId);
+    const title = course?.title || "";
+    await notify(body.studentId, { title: "A course was removed", body: "{parent} cancelled {course} for your account.", vars: { parent: user.name, course: title } });
+    if (course?.teacherId) {
+      const kid = (await query("SELECT name FROM users WHERE id = $1", [body.studentId]))[0];
+      await notify(course.teacherId, { title: "Enrollment cancelled", body: "{student} left {course}.", vars: { student: kid?.name || "", course: title } });
+    }
+    return { ok: true };
+  });
+
   route("POST", "/goal", { role: "parent" }, async ({ user, body }) => {
     await linkedChild(user, body.studentId);
     const min = Number(body.min);

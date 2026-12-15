@@ -7,6 +7,7 @@ import { useCourses } from "../../lib/catalog.js";
 import { getCategory } from "../../data/categories.js";
 import { useFamily, buyCourse } from "../../lib/family.js";
 import { Avatar } from "./shared.jsx";
+import CancelCourse from "./CancelCourse.jsx";
 import "../../auth.css";
 import { useI18n } from "../../i18n/index.jsx";
 
@@ -75,6 +76,7 @@ export default function BuyCourses() {
   const [scope, setScope] = useState("class"); // "class" | "all"
   const [q, setQ] = useState("");
   const [buying, setBuying] = useState(null);
+  const [cancelling, setCancelling] = useState(null);
 
   const owned = useMemo(() => new Set(child ? child.enrolled.map((e) => e.course.id) : []), [child]);
   const list = useMemo(() => {
@@ -136,7 +138,7 @@ export default function BuyCourses() {
                   <div className="pp-course__foot">
                     <p className="pp-price"><strong>{price(c.price)}</strong>{c.oldPrice > 0 && <s>{price(c.oldPrice)}</s>}</p>
                     {has
-                      ? <span className="pp-owned"><Icon name="check" size={14} /> {t("{name} has this", { name: first })}</span>
+                      ? <span className="pp-owned-wrap"><span className="pp-owned"><Icon name="check" size={14} /> {t("{name} has this", { name: first })}</span><button className="pp-cancel" onClick={() => setCancelling(c)}>{t("Cancel course")}</button></span>
                       : <button className="btn btn--primary sp-btn-sm" onClick={() => setBuying(c)}>{c.price === 0 ? t("Enroll") : t("Buy for {name}", { name: first })}</button>}
                   </div>
                 </div>
@@ -146,6 +148,7 @@ export default function BuyCourses() {
         </div>
       )}
       {buying && <Checkout child={child} course={buying} onClose={() => setBuying(null)} />}
+      {cancelling && <CancelCourse child={child} course={cancelling} onClose={() => setCancelling(null)} />}
     </div>
   );
 }

@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import CancelCourse from "./CancelCourse.jsx";
 import { useFamily } from "../../lib/family.js";
 import { useCourses } from "../../lib/catalog.js";
 import { useI18n } from "../../i18n/index.jsx";
@@ -7,6 +9,7 @@ export default function Payments() {
   const { t, num, price, date } = useI18n();
   const courses = useCourses();
   const { children, purchases } = useFamily();
+  const [cancelling, setCancelling] = useState(null); // { child, course }
   const spent = purchases.reduce((a, p) => a + p.price, 0);
 
   return (
@@ -30,13 +33,17 @@ export default function Payments() {
               return (
                 <li key={p.id}>
                   <div><strong>{course && t(course.title)}</strong><small>{t("For {name} · {when}", { name: kid ? t(kid.name) : t("a removed child"), when: date(p.date) })}</small></div>
-                  <b>{price(p.price)}</b>
+                  <div className="pp-pay-list__end">
+                    <b>{price(p.price)}</b>
+                    {course && kid && <button className="pp-cancel" onClick={() => setCancelling({ child: kid, course })}>{t("Cancel course")}</button>}
+                  </div>
                 </li>
               );
             })}
           </ul>
         </section>
       )}
+      {cancelling && <CancelCourse child={cancelling.child} course={cancelling.course} onClose={() => setCancelling(null)} />}
     </div>
   );
 }

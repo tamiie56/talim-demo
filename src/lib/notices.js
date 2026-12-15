@@ -50,6 +50,7 @@ const GOES_TO = {
     "New parent request": "/student/family",
     "A parent unlinked from your account": "/student/family",
     "A new course is ready": "/student/courses",
+    "A course was removed": "/student/courses",
     "Join your course group!": "/student/courses",
     "New lessons added": "/student/courses",
   },

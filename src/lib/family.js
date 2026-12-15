@@ -13,7 +13,7 @@ import { unlink } from "./links.js";
 // The pages only use useFamily() and the actions at the bottom, so they behave the same for both.
 const KEY = "talim:family";
 const listeners = new Set();
-const empty = { extraChildren: [], purchases: [], goals: {}, overrides: {}, removed: [], readNotices: [], readStudentNotices: [] };
+const empty = { extraChildren: [], purchases: [], goals: {}, overrides: {}, removed: [], cancelled: [], readNotices: [], readStudentNotices: [] };
 
 const read = () => {
   try { return { ...empty, ...JSON.parse(localStorage.getItem(KEY)) }; } catch (e) { return empty; }
@@ -49,7 +49,8 @@ function build(state) {
       .filter((p) => p.childId === c.id && !c.enrolled.some((e) => e.course.id === p.courseId))
       .map((p) => ({ course: getCourses().find((x) => x.id === p.courseId), progress: 0, last: "Not started yet", bought: true }))
       .filter((e) => e.course);
-    return { ...c, goalMin, streak: { ...c.streak, goalMin }, enrolled: [...c.enrolled, ...bought] };
+    const enrolled = [...c.enrolled, ...bought].filter((e) => !state.cancelled.some((x) => x.childId === c.id && x.courseId === e.course.id));
+    return { ...c, goalMin, streak: { ...c.streak, goalMin }, enrolled };
   });
 }
 
@@ -107,7 +108,18 @@ export const addChild = ({ name, classSlug, school }) => { // demo parent only (
 // real parent: the server checks the child is linked and uses the real course price. Returns { ok } or { error } (demo: nothing)
 export const buyCourse = (childId, courseId, price) => {
   if (realParent()) return act("/purchases", { studentId: childId, courseId });
-  commit({ ...cache, purchases: [{ id: `p${Date.now()}`, childId, courseId, price, date: new Date().toISOString() }, ...cache.purchases] });
+  commit({ ...cache, cancelled: cache.cancelled.filter((x) => !(x.childId === childId && x.courseId === courseId)), purchases: [{ id: `p${Date.now()}`, childId, courseId, price, date: new Date().toISOString() }, ...cache.purchases] });
+  return undefined;
+};
+
+// real parent: the server removes the course from the child's account; demo parent: hide it. Returns { ok } or { error }
+export const cancelCourse = (childId, courseId) => {
+  if (realParent()) return act("/purchases/cancel", { studentId: childId, courseId });
+  commit({
+    ...cache,
+    purchases: cache.purchases.filter((p) => !(p.childId === childId && p.courseId === courseId)),
+    cancelled: [...cache.cancelled, { childId, courseId }],
+  });
   return undefined;
 };
 
