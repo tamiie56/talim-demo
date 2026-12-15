@@ -12,7 +12,7 @@ export default function NoticeModal({ notice, role, onClose }) {
   const action = noticeAction(notice, role);
   const go = () => { onClose(); navigate(action.to); };
   return (
-    <Modal title={nt(t, notice, "title")} onClose={onClose}>
+    <Modal title={nt(t, notice, "title")} onClose={onClose} wide>
       <p className="nm__date">{nd(t, date, notice)}</p>
       <p className="nm__body">{nt(t, notice, "body")}</p>
       {notice.vars?.announcementId && role !== "parent" && <AnnouncementThread id={notice.vars.announcementId} post={!!notice.vars.kind} />}
