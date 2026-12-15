@@ -6,7 +6,7 @@
 //   everything else: "pro"   one identity per course (Medical, BCS, Bank, IELTS ...)
 // To change a theme edit one entry below. The look of each family is in src/student-themes.css.
 //   brand = main colour (tints are worked out from it), hero = welcome banner colour, accent = highlight on the banner,
-//   pattern = banner pattern (see data-pat in the css), font = optional heading font (Google Fonts name)
+//   pattern = banner pattern (see data-pat in the css), photo = optional Pexels id for the banner (default: the class photo in data/photos.js), font = optional heading font (Google Fonts name)
 
 export const STREAMS = [
   { id: "science", label: "Science" },
@@ -31,10 +31,10 @@ const FONTS = {
 
 const THEMES = {
   // ---- Class 1-5
-  primary: { family: "cartoon", brand: "#3d6bf5", hero: "#3d6bf5", accent: "#ffd43b", pattern: "sparkle", font: "Baloo Da 2", hello: "Hello, superstar!" },
+  primary: { family: "cartoon", brand: "#3d6bf5", hero: "#3d6bf5", accent: "#ffd43b", pattern: "dots", font: "Baloo Da 2", hello: "Hello, superstar!" },
 
   // ---- Class 6-8
-  junior: { family: "arcade", brand: "#6d4aff", hero: "#17143d", accent: "#c6ff3d", pattern: "pixel", font: "Rubik", hello: "Ready for today's quest?" },
+  junior: { family: "arcade", brand: "#6d4aff", hero: "#17143d", accent: "#c6ff3d", pattern: "grid", font: "Rubik", hello: "Ready for today's quest?" },
 
   // ---- Class 9-10
   ssc: { family: "teen", brand: "#7b68c2", hero: "#2a2347", accent: "#c9bdf0", pattern: "dots", font: "Outfit" },
@@ -51,7 +51,7 @@ const THEMES = {
   // ---- one identity per course / department
   madrasa: { family: "pro", brand: "#157347", hero: "#0e3b27", accent: "#e2c15a", pattern: "star" },
   technical: { family: "pro", brand: "#343a40", hero: "#25282d", accent: "#fcc419", pattern: "grid" },
-  "admission-medical": { family: "pro", brand: "#d6336c", hero: "#3a1220", accent: "#ffa8c4", pattern: "cross" },
+  "admission-medical": { family: "pro", brand: "#d6336c", hero: "#3a1220", accent: "#ffa8c4", pattern: "lines" },
   "admission-engineering": { family: "pro", brand: "#1c7ed6", hero: "#0b1f3a", accent: "#74c0fc", pattern: "grid" },
   "admission-university": { family: "pro", brand: "#7048e8", hero: "#1b1646", accent: "#ffcf4a", pattern: "dots" },
   university: { family: "pro", brand: "#34506e", hero: "#1a2433", accent: "#a5c0e0", pattern: "lines", font: "Fraunces" },

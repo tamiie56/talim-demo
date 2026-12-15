@@ -15,7 +15,7 @@
 }
 
 /* ---- welcome banner (all themes) ---- */
-.sp[data-theme] .sp-hero { background: radial-gradient(circle at 80% 46%, color-mix(in srgb, var(--sp-accent) 24%, transparent), transparent 54%), var(--sp-hero); }
+.sp[data-theme] .sp-hero { background: radial-gradient(circle at 86% 50%, color-mix(in srgb, var(--sp-accent) 14%, transparent), transparent 55%), var(--sp-hero); }
 .sp[data-theme] .sp-hero__eyebrow { color: var(--sp-accent); }
 .sp[data-theme] .sp-hero::before { content: ""; position: absolute; inset: 0; background-image: var(--pat, none); background-size: var(--pat-size, 28px 28px); pointer-events: none; }
 .sp-hero__level { display: none; padding: 4px 12px; border-radius: 8px; background: var(--sp-accent); color: #14121f; font-size: 13.5px; font-weight: 800; letter-spacing: .02em; }
@@ -24,12 +24,9 @@
 
 /* ---- pictures: scenes drawn in components/ThemeArt.jsx ---- */
 .sp[data-theme] .sp-hero { min-height: 250px; }
-.sp[data-theme] .sp-hero__img { display: none; } /* the class photo is replaced by the themed scene */
 .sp-art { --aw: #fff; --a1: color-mix(in srgb, var(--brand) 50%, #fff); --a2: var(--sp-accent); display: block; overflow: visible; }
 .sp-art--icon, .sp-art--mini { --a1: var(--brand); --a2: var(--sp-accent); }
 .sp-art--backdrop { --aw: var(--brand); --a1: var(--brand); --a2: var(--brand); }
-.sp-hero__art { position: absolute; z-index: 1; right: 2.5%; top: 50%; translate: 0 -50%; height: calc(100% - 22px); max-height: 280px; aspect-ratio: 420 / 260; pointer-events: none; }
-.sp-hero__art .sp-art { width: 100%; height: 100%; }
 .sp-sec__ico { display: inline-grid; place-items: center; width: 40px; height: 40px; margin-right: 10px; border-radius: 12px; background: var(--brand-100); vertical-align: middle; }
 .sp-sec__ico .sp-art { width: 30px; height: 28px; }
 .sp[data-theme] .sp-sec h2 { display: flex; align-items: center; }
@@ -39,14 +36,9 @@
 .sp-backdrop { position: fixed; right: 0; bottom: 0; z-index: 0; width: min(640px, 52vw); opacity: .055; pointer-events: none; }
 .sp-backdrop .sp-art { width: 100%; height: auto; }
 .sp[data-theme] .sp-main { position: relative; z-index: 1; }
-.sp[data-family="cartoon"] .sp-hero__art .sp-art { --art-line: var(--outline); --art-lw: 3px; animation: spFloat 4s ease-in-out infinite; }
 .sp[data-family="arcade"] .sp-sec__ico { border: 2px solid var(--outline); border-radius: 8px; }
 @keyframes spFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-@media (max-width: 1100px) { .sp-hero__art { opacity: .45; } }
 
-.sp-hero__scatter { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-.sp-hero__scatter .sp-art { width: 100%; height: 100%; }
-.sp-hero__art .sp-art--hero { filter: drop-shadow(0 12px 14px rgba(0, 0, 0, .3)); }
 .sp[data-family="cartoon"] .sp-hero h1 { text-shadow: 0 3px 0 rgba(0, 0, 0, .22); }
 .sp[data-family="arcade"] .sp-hero h1 { text-shadow: 3px 3px 0 rgba(0, 0, 0, .45); }
 .sp[data-family="cartoon"] .sp-stat:nth-child(odd) { transform: rotate(-.8deg); }
@@ -61,14 +53,14 @@
 .sp[data-theme] .sp-main > * > *:nth-child(n+5) { animation-delay: .28s; }
 
 /* ---- banner patterns ---- */
-.sp[data-pat="grid"] { --pat: linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px); --pat-size: 26px 26px; }
-.sp[data-pat="dots"] { --pat: radial-gradient(rgba(255,255,255,.16) 1.5px, transparent 1.6px); --pat-size: 20px 20px; }
-.sp[data-pat="lines"] { --pat: repeating-linear-gradient(135deg, rgba(255,255,255,.055) 0 1px, transparent 1px 15px); --pat-size: auto; }
-.sp[data-pat="star"] { --pat-size: 56px 56px; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M28 6l6 10 11-4-4 11 10 6-10 6 4 11-11-4-6 10-6-10-11 4 4-11-10-6 10-6-4-11 11 4z' fill='none' stroke='white' stroke-opacity='.13' stroke-width='1.4'/%3E%3C/svg%3E"); }
-.sp[data-pat="cross"] { --pat-size: 44px 44px; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath d='M22 14v16M14 22h16' stroke='white' stroke-opacity='.13' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"); }
-.sp[data-pat="bars"] { --pat-size: 96px 64px; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='64'%3E%3Cg fill='white' fill-opacity='.07'%3E%3Crect x='6' y='40' width='12' height='24' rx='2'/%3E%3Crect x='26' y='30' width='12' height='34' rx='2'/%3E%3Crect x='46' y='34' width='12' height='30' rx='2'/%3E%3Crect x='66' y='16' width='12' height='48' rx='2'/%3E%3C/g%3E%3C/svg%3E"); }
-.sp[data-pat="wave"] { --pat-size: 80px 26px; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='26'%3E%3Cpath d='M0 13q10-10 20 0t20 0 20 0 20 0' fill='none' stroke='white' stroke-opacity='.13' stroke-width='1.6'/%3E%3C/svg%3E"); }
-.sp[data-pat="code"] { --pat-size: 78px 46px; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='78' height='46'%3E%3Ctext x='6' y='30' font-family='monospace' font-size='18' fill='white' fill-opacity='.1'%3E%26lt;/%26gt;%3C/text%3E%3C/svg%3E"); }
+.sp[data-pat="grid"] { --pat: linear-gradient(rgba(255,255,255,.045) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.045) 1px, transparent 1px); --pat-size: 26px 26px; }
+.sp[data-pat="dots"] { --pat: radial-gradient(rgba(255,255,255,.08) 1.5px, transparent 1.6px); --pat-size: 20px 20px; }
+.sp[data-pat="lines"] { --pat: repeating-linear-gradient(135deg, rgba(255,255,255,.04) 0 1px, transparent 1px 15px); --pat-size: auto; }
+.sp[data-pat="star"] { --pat-size: 56px 56px; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M28 6l6 10 11-4-4 11 10 6-10 6 4 11-11-4-6 10-6-10-11 4 4-11-10-6 10-6-4-11 11 4z' fill='none' stroke='white' stroke-opacity='.07' stroke-width='1.4'/%3E%3C/svg%3E"); }
+.sp[data-pat="cross"] { --pat-size: 44px 44px; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44'%3E%3Cpath d='M22 14v16M14 22h16' stroke='white' stroke-opacity='.07' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.sp[data-pat="bars"] { --pat-size: 96px 64px; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='64'%3E%3Cg fill='white' fill-opacity='.045'%3E%3Crect x='6' y='40' width='12' height='24' rx='2'/%3E%3Crect x='26' y='30' width='12' height='34' rx='2'/%3E%3Crect x='46' y='34' width='12' height='30' rx='2'/%3E%3Crect x='66' y='16' width='12' height='48' rx='2'/%3E%3C/g%3E%3C/svg%3E"); }
+.sp[data-pat="wave"] { --pat-size: 80px 26px; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='26'%3E%3Cpath d='M0 13q10-10 20 0t20 0 20 0 20 0' fill='none' stroke='white' stroke-opacity='.07' stroke-width='1.6'/%3E%3C/svg%3E"); }
+.sp[data-pat="code"] { --pat-size: 78px 46px; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='78' height='46'%3E%3Ctext x='6' y='30' font-family='monospace' font-size='18' fill='white' fill-opacity='.06'%3E%26lt;/%26gt;%3C/text%3E%3C/svg%3E"); }
 .sp[data-pat="sparkle"] { --pat-size: 70px 70px; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='70'%3E%3Ccircle cx='12' cy='14' r='3.5' fill='white' fill-opacity='.35'/%3E%3Cpath d='M46 40v14M39 47h14' stroke='white' stroke-opacity='.35' stroke-width='3.5' stroke-linecap='round'/%3E%3Ccircle cx='52' cy='12' r='2' fill='white' fill-opacity='.3'/%3E%3C/svg%3E"); }
 .sp[data-pat="pixel"] { --pat-size: 54px 54px; --pat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='54' height='54'%3E%3Cg fill='white' fill-opacity='.14'%3E%3Crect x='6' y='8' width='5' height='5'/%3E%3Crect x='34' y='26' width='5' height='5'/%3E%3Crect x='18' y='44' width='5' height='5'/%3E%3C/g%3E%3C/svg%3E"); }
 
@@ -177,9 +169,31 @@
 /* ---- small screens ---- */
 @media (max-width: 700px) {
   .sp[data-theme] .sp-hero { min-height: 0; }
-  .sp-hero__art { right: 4px; top: 10px; translate: none; height: 118px; opacity: .4; }
 }
 
 /* sidebar: no visible scrollbar (it still scrolls with the wheel on very short screens) */
 .sp[data-theme] .sb { scrollbar-width: none; }
 .sp[data-theme] .sb::-webkit-scrollbar { display: none; }
+
+
+/* =====================  banner photo  =====================
+   A real photo of the class (data/photos.js), framed differently for every age group. The colour tint keeps it in the theme. */
+.sp[data-theme] .sp-hero__txt { max-width: min(560px, 58%); }
+.sp-hero__photo { position: absolute; z-index: 1; top: 0; right: 0; bottom: 0; width: 42%; overflow: hidden; pointer-events: none; background: color-mix(in srgb, var(--sp-accent) 22%, var(--sp-hero)); clip-path: polygon(16% 0, 100% 0, 100% 100%, 0 100%); }
+.sp-hero__photo .photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .5s; }
+.sp-hero__photo .photo.is-loaded { opacity: 1; }
+.sp-hero__photo::after { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--brand) 22%, transparent); mix-blend-mode: multiply; }
+/* Class 1-5: a sticker photo, slightly tilted */
+.sp[data-family="cartoon"] .sp-hero__photo { top: 20px; bottom: 20px; right: 28px; width: 300px; border: 4px solid #fff; border-radius: 34px; box-shadow: 0 7px 0 var(--outline); transform: rotate(2.5deg); clip-path: none; }
+/* Class 6-8: a game-card parallelogram with a neon edge */
+.sp[data-family="arcade"] .sp-hero__photo { top: 20px; bottom: 20px; right: 28px; width: 330px; background: var(--sp-accent); }
+.sp[data-family="arcade"] .sp-hero__photo, .sp[data-family="arcade"] .sp-hero__photo .photo, .sp[data-family="arcade"] .sp-hero__photo::after { clip-path: polygon(14% 0, 100% 0, 86% 100%, 0 100%); }
+.sp[data-family="arcade"] .sp-hero__photo .photo, .sp[data-family="arcade"] .sp-hero__photo::after { inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); }
+/* Class 9-10: an arch with a soft ring */
+.sp[data-family="teen"] .sp-hero__photo { top: 22px; right: 5%; width: 290px; border-radius: 160px 160px 0 0; box-shadow: 0 0 0 8px color-mix(in srgb, var(--sp-accent) 28%, transparent); clip-path: none; }
+@media (max-width: 1000px) { .sp[data-theme] .sp-hero__txt { max-width: 62%; } .sp-hero__photo { width: 36%; } }
+@media (max-width: 700px) {
+  .sp[data-theme] .sp-hero__txt { max-width: none; }
+  .sp[data-theme] .sp-hero__photo { inset: 0; width: auto; border: 0; border-radius: 0; box-shadow: none; transform: none; clip-path: none; opacity: .3; }
+  .sp[data-theme] .sp-hero__photo .photo, .sp[data-theme] .sp-hero__photo::after { inset: 0; width: 100%; height: 100%; clip-path: none; }
+}

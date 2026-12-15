@@ -1,6 +1,6 @@
 // Flat illustrations for the student panel themes (no image files, no network): every class / group gets its own scene.
 // Colours come from the theme (CSS vars set in student-themes.css): --aw white-ish, --a1 light brand, --a2 accent.
-//   mode "hero"     the full scene in the welcome banner
+//   mode "hero"     the full scene (used faint behind the page)
 //   mode "mini"     the main picture only (sidebar)       mode "icon"  the main picture, tiny (section titles)
 //   mode "backdrop" the scene huge and faint behind the page
 // To change a scene edit SCENES at the bottom: [piece, x, y, scale, rotation] on a 420 x 260 canvas.
@@ -107,28 +107,8 @@ function Piece({ name, x = 0, y = 0, s = 1, r = 0 }) {
   return <g transform={`translate(${x} ${y}) rotate(${r}) scale(${s})`} style={{ strokeWidth: `calc(var(--art-lw, 0px) / ${s})` }}><P /></g>;
 }
 
-// small faint copies of the scene's pictures spread over the banner, plus a bit of ground, so the banner is not just one picture on a flat colour
-const SPOTS = [[70, 44, -14], [186, 206, 10], [300, 58, 16], [404, 196, -8], [520, 44, 8], [610, 206, -16], [640, 98, 12], [118, 124, 18], [470, 128, -12]];
-function Ground({ family }) {
-  if (family === "cartoon") return <g stroke="none"><path d="M0 262V212Q140 168 330 214T700 206T1000 196V262z" fill={A1} opacity=".4" /><path d="M0 262V232Q200 198 420 232T1000 224V262z" fill={A1} opacity=".55" /></g>;
-  if (family === "arcade") return <g stroke="none" fill={A2}><rect y="244" width="1000" height="3" opacity=".7" />{Array.from({ length: 42 }, (_, i) => <rect key={i} x={i * 24 + 4} y="252" width="14" height="8" opacity={i % 3 ? 0.18 : 0.4} />)}</g>;
-  if (family === "teen") return <g stroke="none"><path d="M0 262V226Q125 196 250 226T500 226 750 226 1000 226V262z" fill={A1} opacity=".22" /><path d="M0 262V244Q125 220 250 244T500 244 750 244 1000 244V262z" fill={A1} opacity=".3" /></g>;
-  if (family === "focus") return <path d="M0 250H1000" stroke={A2} strokeWidth="2" opacity=".35" />;
-  return <ellipse cx="500" cy="340" rx="640" ry="130" fill={W} opacity=".07" stroke="none" />;
-}
-
-export default function ThemeArt({ id, mode = "hero", family = "pro", className = "" }) {
+export default function ThemeArt({ id, mode = "hero", className = "" }) {
   const scene = SCENES[id] || SCENES.ssc;
-  if (mode === "scatter") {
-    const names = [...new Set(scene.items.map((i) => i[0]).filter((n) => n !== "Spark" && n !== "Cloud"))];
-    return (
-      <svg className={`sp-art sp-art--scatter ${className}`} viewBox="0 0 1000 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
-        <Ground family={family} />
-        <g opacity=".1">{SPOTS.map(([x, y, r], i) => <Piece key={i} name={names[i % names.length]} x={x} y={y} s={0.42} r={r} />)}</g>
-        {[[230, 120, 0.3], [560, 150, 0.26], [380, 120, 0.22]].map(([x, y, sc], i) => <Piece key={`k${i}`} name="Spark" x={x} y={y} s={sc} />)}
-      </svg>
-    );
-  }
   const small = mode === "mini" || mode === "icon";
   return (
     <svg className={`sp-art sp-art--${mode} ${className}`} viewBox={small ? "-72 -66 144 132" : "0 0 420 260"} aria-hidden="true" focusable="false"
